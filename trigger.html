@@ -195,10 +195,10 @@
             data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 9"></a-entity> -->
         <a-entity class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0" data-pos="0 0 0"
             data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 0"></a-entity>
-        <a-entity class="tgt" data-name="char12" data-glb="char12/char10.glb" data-rot="0 0 0" data-pos="25 0 0"
-            data-scale="7 7 7" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 1"></a-entity>
-        <a-entity class="tgt" data-name="char13" data-glb="char13/char10.glb" data-rot="0 0 0" data-pos="50 0 0"
-            data-scale="9 9 9" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 2"></a-entity>
+        <a-entity class="tgt" data-name="char12" data-glb="char12/char10.glb" data-rot="0 0 0" data-pos="1 0 0"
+            data-scale="6 6 6" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 1"></a-entity>
+        <a-entity class="tgt" data-name="char13" data-glb="char13/char10.glb" data-rot="0 0 0" data-pos="0 2 0"
+            data-scale="7 7 7" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 2"></a-entity>
     </a-scene>
 
     <script>
@@ -407,9 +407,6 @@
                 holder.appendChild(fx);
             }
         }
-    </script>
-
-    <script>
         // ===== TESTING: true = tampilkan teks kuning di atas layar, false = sembunyikan =====
         // Untuk user biasa pakai false (lebih ringan). Ubah ke true hanya saat kamu sedang mengecek masalah.
         const DEBUG = true;
@@ -417,6 +414,56 @@
         const hint = document.getElementById('hint'), dbg = document.getElementById('dbg'),
             scene = document.querySelector('a-scene');
         dbg.style.display = DEBUG ? '' : 'none';
+
+        // ===== TEKS CUSTOM: tulis & atur gayanya di sini. SELALU tampil, DEBUG true/false tidak berpengaruh =====
+        // Teks boleh sepanjang apa pun: otomatis membungkus ke baris baru. Pakai \n untuk paksa baris baru.
+        // Kosongkan text ('') kalau mau menyembunyikannya.
+        const CUSTOM_TEXT = {
+            text: ':)' +
+                'Turn Up Your Volume To Hear the Song',
+
+            // --- Posisi ---
+            position: 'top',            // top | center | bottom
+            offset: '56px',             // jarak dari tepi atas/bawah layar (abaikan untuk center). Besarkan kalau menimpa teks kuning debug
+            maxWidth: '90vw',           // lebar maksimum teks (vw = persen lebar layar)
+            maxHeight: '40vh',          // tinggi maksimum; lebih dari ini jadi bisa di-scroll (vh = persen tinggi layar)
+            scrollable: false,          // true = teks panjang bisa digeser dengan jari (menangkap sentuhan di area teks)
+
+            // --- Huruf ---
+            align: 'center',            // left | center | right
+            color: '#ffffff',
+            fontSize: '1rem',           // mis. '0.9rem', '18px', 'clamp(0.9rem, 4vw, 1.3rem)'
+            fontWeight: '600',          // 400 normal | 600 tebal sedang | 800 sangat tebal
+            fontFamily: 'system-ui, sans-serif',   // mis. 'Georgia, serif'
+            fontStyle: 'normal',        // normal | italic
+            lineHeight: '1.5',
+            letterSpacing: '0.2px',
+            textShadow: '0 2px 8px rgba(0,0,0,.8)',  // bayangan supaya terbaca di atas kamera; '' = tanpa bayangan
+
+            // --- Kotak latar ---
+            background: 'rgba(0,0,0,.35)',  // 'transparent' = tanpa kotak
+            padding: '10px 16px',
+            radius: '14px',
+            border: '1px solid rgba(255,255,255,.25)',   // '' = tanpa garis tepi
+            blur: '4px'                 // efek blur di belakang kotak; '0px' = mati
+        };
+
+        (function applyCustomText() {
+            const C = CUSTOM_TEXT, el = document.getElementById('ctext'), s = el.style;
+            if (!C.text) { s.display = 'none'; return; }
+            el.textContent = C.text;
+            s.textAlign = C.align; s.color = C.color; s.fontSize = C.fontSize; s.fontWeight = C.fontWeight;
+            s.fontFamily = C.fontFamily; s.fontStyle = C.fontStyle; s.lineHeight = C.lineHeight;
+            s.letterSpacing = C.letterSpacing; s.textShadow = C.textShadow;
+            s.background = C.background; s.padding = C.padding; s.borderRadius = C.radius;
+            s.border = C.border || '0';
+            if (C.blur && C.blur !== '0px') s.backdropFilter = s.webkitBackdropFilter = 'blur(' + C.blur + ')';
+            s.maxWidth = C.maxWidth; s.maxHeight = C.maxHeight;
+            s.pointerEvents = C.scrollable ? 'auto' : 'none';
+            if (C.position === 'center') { s.top = '50%'; s.transform = 'translate(-50%, -50%)'; }
+            else if (C.position === 'bottom') { s.bottom = 'calc(' + C.offset + ' + env(safe-area-inset-bottom, 0px))'; s.transform = 'translateX(-50%)'; }
+            else { s.top = 'calc(' + C.offset + ' + env(safe-area-inset-top, 0px))'; s.transform = 'translateX(-50%)'; }
+        })();
 
         let cam = 'loading', card = '', glb = '', mind = 'checking', songMsg = 'wait for the camera';
         const show = () => {
@@ -668,6 +715,7 @@
         window.addEventListener('unhandledrejection', e => { if (DEBUG) dbg.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); });
 
     </script>
+
 </body>
 
 </html>
