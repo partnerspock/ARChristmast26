@@ -29,11 +29,6 @@
             --poster-color: transparent
         }
 
-        /* Sembunyikan tombol AR default model-viewer agar tidak ada tombol muncul */
-        model-viewer::part(default-ar-button) {
-            display: none
-        }
-
         /* Teks custom paling atas: selalu tampil saat DEBUG true maupun false */
         #top-custom-text {
             position: fixed;
@@ -63,6 +58,26 @@
             pointer-events: none;
             padding: 0 16px
         }
+
+        /* Tombol AR bawaan model-viewer */
+        #ar-btn {
+            position: fixed;
+            left: 50%;
+            bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%);
+            z-index: 25;
+            border: 0;
+            border-radius: 999px;
+            padding: 13px 22px;
+            font: inherit;
+            font-size: .95rem;
+            font-weight: 700;
+            background: #f2b630;
+            color: #261300;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+            cursor: pointer;
+            white-space: nowrap
+        }
     </style>
 </head>
 
@@ -74,6 +89,7 @@
     <model-viewer id="mv-char11" src="char11/char10.glb" ios-src="char11/char10.usdz" alt="Char 11 3D Model" ar
         ar-modes="quick-look scene-viewer webxr" ar-scale="auto" camera-controls touch-action="pan-y" auto-rotate
         autoplay shadow-intensity="1" exposure="1">
+        <button slot="ar-button" id="ar-btn" type="button">View in AR</button>
     </model-viewer>
 
     <script>
@@ -84,7 +100,7 @@
         const DEBUG = true;
 
         const TOP_TEXT = {
-            text: 'Char 11 — Tap layar untuk masuk AR',
+            text: 'Char 11 — 3D & AR Viewer',
             color: '#ffffff',
             size: '16px'
         };
@@ -95,7 +111,7 @@
             glb: 'char11/char10.glb',
             usdz: 'char11/char10.usdz',
             scale: '8 8 8',
-            autoLaunchOnFirstTap: true
+            arButtonLabel: 'View in AR'
         };
 
         const SONG = {
@@ -114,6 +130,7 @@
         const topCustomText = document.getElementById('top-custom-text');
         const dbg = document.getElementById('dbg');
         const mv = document.getElementById('mv-char11');
+        const arBtn = document.getElementById('ar-btn');
 
         function applyTopText() {
             if (!topCustomText) return;
@@ -139,15 +156,13 @@
         if (dbg) dbg.style.display = DEBUG ? '' : 'none';
 
         let modelStatus = 'loading';
-        let modelReady = false;
-        let arTriggeredOnce = false;
         let arStatus = 'standby';
         let songMsg = 'idle';
 
         function showDbg() {
             if (!DEBUG || !dbg) return;
             dbg.textContent =
-                'viewer: no-button-ar' +
+                'viewer: model-viewer' +
                 ' | model: ' + modelStatus +
                 ' | ar: ' + arStatus +
                 ' | song: ' + songMsg;
@@ -157,26 +172,8 @@
 
 
         // =========================================================================
-        // 3. SETUP MODEL-VIEWER & AUTO LAUNCH SAAT TAP PERTAMA
+        // 3. SETUP MODEL-VIEWER CHAR 11
         // =========================================================================
-
-        function tryLaunchAR() {
-            if (!CHAR11_CFG.autoLaunchOnFirstTap || arTriggeredOnce || !modelReady || !mv) return;
-            if (!mv.canActivateAR) {
-                arStatus = 'ar-not-supported';
-                showDbg();
-                return;
-            }
-            arTriggeredOnce = true;
-            arStatus = 'launching';
-            showDbg();
-            try {
-                mv.activateAR();
-            } catch (e) {
-                arStatus = 'launch-failed';
-                showDbg();
-            }
-        }
 
         if (mv) {
             const vParam = '?v=' + ASSET_VER;
@@ -187,10 +184,12 @@
             if (CHAR11_CFG.scale) {
                 mv.setAttribute('scale', CHAR11_CFG.scale);
             }
+            if (arBtn && CHAR11_CFG.arButtonLabel) {
+                arBtn.textContent = CHAR11_CFG.arButtonLabel;
+            }
 
             mv.addEventListener('load', () => {
                 modelStatus = 'OK';
-                modelReady = true;
                 showDbg();
             });
 
@@ -201,9 +200,6 @@
 
             mv.addEventListener('ar-status', e => {
                 arStatus = (e.detail && e.detail.status) || 'unknown';
-                if (arStatus === 'failed' || arStatus === 'session-ended') {
-                    arTriggeredOnce = false;
-                }
                 showDbg();
             });
         }
@@ -320,7 +316,6 @@
         ['touchend', 'click'].forEach(ev => {
             document.addEventListener(ev, () => {
                 playSong();
-                tryLaunchAR();
             }, { passive: true });
         });
 
