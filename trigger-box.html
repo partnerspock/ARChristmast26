@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Christmas 2026</title>
+
+    <link rel="preconnect" href="https://aframe.io">
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: transparent;
+            font-family: system-ui, sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none
+        }
+
+        /* Lapisan video kamera belakang di paling bawah */
+        #cam-video {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            background: #000
+        }
+
+        /* Scene 3D transparan di atas video kamera */
+        a-scene {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            background: transparent
+        }
+
+        /* Teks custom paling atas: selalu tampil saat DEBUG true maupun false */
+        #top-custom-text {
+            position: fixed;
+            top: calc(10px + env(safe-area-inset-top, 0px));
+            left: 0;
+            right: 0;
+            z-index: 20;
+            text-align: center;
+            font-weight: 600;
+            line-height: 1.25;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, .85);
+            pointer-events: none;
+            padding: 0 16px
+        }
+
+        #dbg {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top, 0px));
+            left: 0;
+            right: 0;
+            z-index: 15;
+            text-align: center;
+            color: #ff0;
+            font-size: .8rem;
+            text-shadow: 0 1px 4px #000;
+            pointer-events: none;
+            padding: 0 16px
+        }
+
+        #hint {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+            z-index: 15;
+            text-align: center;
+            color: #fff;
+            font-size: .9rem;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, .85);
+            pointer-events: none;
+            padding: 0 20px
+        }
+
+        /* Panel kontrol bawah untuk summon, letakkan/kunci, dan reset */
+        #controls {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            z-index: 20;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            padding: 0 14px;
+            pointer-events: auto
+        }
+
+        .ctrl-btn {
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 14px;
+            font: inherit;
+            font-size: .85rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: rgba(20, 24, 32, .78);
+            color: #fff;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .35)
+        }
+
+        .ctrl-btn.active {
+            background: #22c55e;
+            color: #07210f
+        }
+
+        .ctrl-btn.primary {
+            background: #f2b630;
+            color: #2b1400
+        }
+
+        /* Layar bantuan saat kamera ditolak / tidak bisa dibuka */
+        #camfix {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: calc(24px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
+            background: #9a1409;
+            color: #fdf1df;
+            text-align: center;
+            overflow: auto
+        }
+
+        #camfix.on {
+            display: flex
+        }
+
+        #camfix .box {
+            width: 100%;
+            max-width: 420px
+        }
+
+        #camfix h2 {
+            margin: 0 0 10px;
+            font-size: 1.5rem;
+            color: #f2b630
+        }
+
+        #camfix p {
+            margin: 0 0 14px;
+            line-height: 1.5
+        }
+
+        #camfix ol {
+            text-align: left;
+            margin: 0 0 18px;
+            padding-left: 1.3em;
+            line-height: 1.5
+        }
+
+        #camfix li {
+            margin: 6px 0
+        }
+
+        #camfix .b {
+            display: block;
+            width: 100%;
+            margin: 10px 0 0;
+            padding: 14px 18px;
+            border: 0;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            background: rgba(255, 255, 255, .18);
+            color: #fdf1df
+        }
+
+        #camfix .b.main {
+            background: #f2b630;
+            color: #9a1409
+        }
+
+        #camfix .b:disabled {
+            opacity: .6;
+            cursor: default
+        }
+    </style>
+</head>
+
+<body>
+
+    <video id="cam-video" playsinline autoplay muted></video>
+
+    <p id="top-custom-text"></p>
+    <p id="dbg"></p>
+    <p id="hint">1 jari geser • 2 jari pinch • Scroll untuk jarak</p>
+
+    <div id="controls">
+        <button type="button" class="ctrl-btn primary" id="btn-summon">Summon Ulang</button>
+        <button type="button" class="ctrl-btn" id="btn-place">Letakkan: Bebas</button>
+        <button type="button" class="ctrl-btn" id="btn-reset">Reset</button>
+    </div>
+
+    <div id="camfix" role="alertdialog" aria-labelledby="cf-title">
+        <div class="box">
+            <h2 id="cf-title">We need your camera</h2>
+            <p id="cf-msg"></p>
+            <ol id="cf-steps"></ol>
+            <button class="b main" id="cf-retry">Try again</button>
+            <button class="b" id="cf-copy" style="display:none">Copy link</button>
+            <a class="b" href="index.html">Back</a>
+        </div>
+    </div>
+
+    <a-scene embedded renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true"
+        color-space="sRGB" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+        <a-entity light="type: ambient; intensity: 1.2"></a-entity>
+        <a-entity light="type: directional; intensity: 1.5" position="1 2 3"></a-entity>
+        <a-entity id="char11-target" class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0"
+            data-pos="0 2 0" data-scale="8 8 8" data-anim="loop" data-fx="snow"></a-entity>
+    </a-scene>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI UTAMA (EDIT ANGKA, TEKS & ASET DI SINI)
+        // =========================================================================
+
+        const DEBUG = true;
+
+        const TOP_TEXT = {
+            text: 'Char 11 — Free AR Mode',
+            color: '#ffffff',
+            size: '16px'
+        };
+
+        const ASSET_VER = '1';
+
+        // Jarak default objek di depan kamera saat muncul tanpa target kartu
+        const FREE_AR = {
+            autoSummon: true,
+            defaultDistance: 12, // jarak Z di depan kamera (menyesuaikan scale besar char11)
+            minScale: 1,
+            maxScale: 24,
+            minZ: 4,
+            maxZ: 28,
+            dragSpeedX: 0.025,
+            dragSpeedY: 0.025,
+            scrollSpeed: 0.015
+        };
+
+        const FX_MODES = {
+            snow: { img: 'assets/snowflake.png' },
+            night: { img: 'assets/night.png' },
+            wood: { img: 'assets/wood.png' },
+            light: { img: 'assets/light.png' }
+        };
+
+        const PARTICLE = {
+            count: 60,
+            sizeMin: 0.005,
+            sizeMax: 0.05,
+            sizeBias: 1.6,
+            speedMin: 0.04,
+            speedMax: 0.13,
+            flutter: 0.03,
+            spin: 0.9,
+            fade: 0.5,
+            margin: 0.1,
+            opacityMin: 0.1,
+            opacityMax: 1
+        };
+
+        const SONG = {
+            src: 'assets/song.mp3',
+            volume: 0.9,
+            fadeIn: 1,
+            fadeOut: 1,
+            crossfade: 2
+        };
+
+        const CAMFIX_TEXT = {
+            denied: 'Camera access is blocked. This experience needs your camera to view AR.',
+            inapp: 'This browser can’t open the camera. Please open this page in Safari or Chrome.',
+            nocamera: 'No camera was found on this device.',
+            busy: 'The camera is being used by another app. Close it, then try again.',
+            insecure: 'The camera needs a secure (https) connection.'
+        };
+
+        const CAMFIX_STEPS = {
+            ios: ['Tap the “aA” icon in the address bar.', 'Choose Website Settings and set Camera to Allow.', 'Come back here and tap Try again.'],
+            chromeios: ['Open the iPhone Settings app and find your browser (Chrome).', 'Turn on Camera.', 'Come back here and tap Try again.'],
+            android: ['Tap the lock icon next to the address bar.', 'Open Permissions and set Camera to Allow.', 'Come back here and tap Try again.'],
+            other: ['Click the camera or lock icon in the address bar.', 'Allow camera access for this site.', 'Then click Try again.'],
+            inapp: ['Tap the ⋯ or share menu.', 'Choose “Open in Browser” (Safari or Chrome).']
+        };
+
+
+        // =========================================================================
+        // 2. TOP CUSTOM TEXT & DEBUG STATUS LOG
+        // =========================================================================
+
+        const FXLOG = { msg: '', anim: '' };
+        const topCustomText = document.getElementById('top-custom-text');
+        const dbg = document.getElementById('dbg');
+        const hint = document.getElementById('hint');
+        const scene = document.querySelector('a-scene');
+        const videoEl = document.getElementById('cam-video');
+        const btnSummon = document.getElementById('btn-summon');
+        const btnPlace = document.getElementById('btn-place');
+        const btnReset = document.getElementById('btn-reset');
+        const camfix = document.getElementById('camfix');
+        const cfMsg = document.getElementById('cf-msg');
+        const cfSteps = document.getElementById('cf-steps');
+        const cfRetry = document.getElementById('cf-retry');
+        const cfCopy = document.getElementById('cf-copy');
+
+        function applyTopText() {
+            if (!topCustomText) return;
+            const msg = (TOP_TEXT.text || '').trim();
+            if (!msg) {
+                topCustomText.style.display = 'none';
+                if (dbg) dbg.style.top = 'calc(12px + env(safe-area-inset-top, 0px))';
+                return;
+            }
+            topCustomText.textContent = msg;
+            topCustomText.style.color = TOP_TEXT.color || '#ffffff';
+            topCustomText.style.fontSize = TOP_TEXT.size || '16px';
+            topCustomText.style.display = 'block';
+
+            requestAnimationFrame(() => {
+                if (!dbg) return;
+                const bannerHeight = topCustomText.offsetHeight || 0;
+                dbg.style.top = 'calc(' + (16 + bannerHeight) + 'px + env(safe-area-inset-top, 0px))';
+            });
+        }
+
+        applyTopText();
+        if (dbg) dbg.style.display = DEBUG ? '' : 'none';
+
+        let cam = 'loading';
+        let summonState = 'idle';
+        let placedLocked = false;
+        let glb = '';
+        let songMsg = 'wait for the camera';
+
+        function showDbg() {
+            if (!DEBUG || !dbg) return;
+            dbg.textContent =
+                'mode: free-ar' +
+                ' | camera: ' + cam +
+                ' | summon: ' + summonState +
+                ' | lock: ' + (placedLocked ? 'placed' : 'free') +
+                (glb ? ' | GLB: ' + glb : '') +
+                (FXLOG.anim ? ' | anim: ' + FXLOG.anim : '') +
+                ' | song: ' + songMsg +
+                (FXLOG.msg ? ' | ' + FXLOG.msg : '');
+        }
+
+        window.refreshDbg = showDbg;
+        showDbg();
+
+
+        // =========================================================================
+        // 3. KOMPONEN A-FRAME & PARTIKEL
+        // =========================================================================
+
+        function flakeTex() {
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const x = c.getContext('2d');
+            const g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.6, 'rgba(255,255,255,1)');
+            g.addColorStop(0.8, 'rgba(150,190,255,.9)');
+            g.addColorStop(1, 'rgba(150,190,255,0)');
+            x.fillStyle = g;
+            x.beginPath();
+            x.arc(32, 32, 30, 0, Math.PI * 2);
+            x.fill();
+            return new AFRAME.THREE.CanvasTexture(c);
+        }
+
+        AFRAME.registerComponent('play-anim', {
+            schema: { mode: { default: 'loop' } },
+            init() {
+                this.mixer = null;
+                this.el.addEventListener('model-loaded', e => {
+                    const T = AFRAME.THREE;
+                    const model = e.detail.model;
+                    const clips = (model && model.animations) || [];
+                    if (!clips.length) {
+                        FXLOG.anim = 'There is no animation in GLB';
+                        showDbg();
+                        return;
+                    }
+                    this.mixer = new T.AnimationMixer(model);
+                    clips.forEach(c => {
+                        const a = this.mixer.clipAction(c);
+                        if (this.data.mode === 'once') {
+                            a.setLoop(T.LoopOnce, 1);
+                            a.clampWhenFinished = true;
+                        } else {
+                            a.setLoop(T.LoopRepeat, Infinity);
+                        }
+                        a.reset().play();
+                    });
+                    FXLOG.anim = clips.length + ' clip (' + clips.map(c => c.name).join(', ') + ') ' + this.data.mode;
+                    showDbg();
+                });
+            },
+            tick(t, dt) {
+                if (this.mixer) this.mixer.update(Math.min(dt, 100) / 1000);
+            },
+            remove() {
+                if (this.mixer) this.mixer.stopAllAction();
+            }
+        });
+
+        const texCache = {};
+        function loadTex(mode) {
+            if (texCache[mode]) return texCache[mode];
+            const url = FX_MODES[mode].img + '?v=' + ASSET_VER;
+            const T = AFRAME.THREE;
+            return texCache[mode] = new Promise(res => {
+                new T.TextureLoader().load(
+                    url,
+                    t => {
+                        if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
+                        res(t);
+                    },
+                    undefined,
+                    () => {
+                        FXLOG.msg = 'fx FAILED (' + url + ')';
+                        showDbg();
+                        res(flakeTex());
+                    }
+                );
+            });
+        }
+
+        AFRAME.registerComponent('fall-fx', {
+            schema: { mode: { default: 'snow' }, active: { default: true } },
+            init() {
+                if (!FX_MODES[this.data.mode]) return;
+                this.cam = this.el.sceneEl.camera;
+                loadTex(this.data.mode).then(tex => {
+                    if (this.removed || !this.cam) return;
+                    const T = AFRAME.THREE;
+                    const P = PARTICLE;
+                    const img = tex.image;
+                    this.aspect = (img && img.width && img.height) ? img.width / img.height : 1;
+                    const baseMat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
+                    const group = new T.Group();
+                    const flakes = [];
+                    const rnd = (a, b) => a + Math.random() * (b - a);
+
+                    for (let i = 0; i < P.count; i++) {
+                        const r = Math.pow(Math.random(), P.sizeBias);
+                        const mat = baseMat.clone();
+                        mat.rotation = Math.random() * Math.PI * 2;
+                        const sp = new T.Sprite(mat);
+                        sp.renderOrder = 999;
+                        sp.frustumCulled = false;
+                        flakes.push({
+                            sp,
+                            mat,
+                            u: Math.random(),
+                            y: rnd(-P.margin, 1 + P.margin),
+                            s: P.sizeMin + (P.sizeMax - P.sizeMin) * r,
+                            v: P.speedMin + (P.speedMax - P.speedMin) * (0.3 * Math.random() + 0.7 * r),
+                            ph: Math.random() * Math.PI * 2,
+                            f: rnd(0.5, 1.2),
+                            sw: 0.5 + r,
+                            spin: (Math.random() - 0.5) * 2 * P.spin,
+                            op: rnd(P.opacityMin, P.opacityMax)
+                        });
+                        group.add(sp);
+                    }
+                    this.flakes = flakes;
+                    this.group = group;
+                    group.visible = this.data.active;
+                    this.cam.add(group);
+                });
+            },
+            update() {
+                if (this.group) this.group.visible = this.data.active;
+            },
+            remove() {
+                this.removed = true;
+                if (this.group && this.cam) this.cam.remove(this.group);
+            },
+            tick(t, dt) {
+                if (!this.flakes || !this.group) return;
+                this.group.visible = this.data.active;
+                if (!this.data.active) return;
+                const d = FREE_AR.defaultDistance;
+                const e = this.cam.projectionMatrix.elements;
+                if (!(d > 0) || !e[0] || !e[5]) return;
+                const hw = Math.abs(d / e[0]);
+                const hh = Math.abs(d / e[5]);
+                dt = Math.min(dt, 50) / 1000;
+                const P = PARTICLE;
+                const m = P.margin;
+                const range = 1 + 2 * m;
+                const ts = t / 1000;
+
+                for (const f of this.flakes) {
+                    f.y -= f.v * dt;
+                    if (f.y < -m) {
+                        f.y = 1 + m;
+                        f.u = Math.random();
+                    }
+                    const w = (f.y + m) / range;
+                    f.mat.opacity = f.op * Math.max(0, Math.min(1, w / P.fade, (1 - w) / P.fade));
+                    f.mat.rotation += f.spin * dt;
+                    const u = f.u + Math.sin(ts * f.f + f.ph) * P.flutter * f.sw;
+                    f.sp.position.set((u - 0.5) * 2 * hw, (f.y - 0.5) * 2 * hh, -d);
+                    const h = f.s * 2 * hh;
+                    f.sp.scale.set(h * this.aspect, h, 1);
+                }
+            }
+        });
+
+
+        // =========================================================================
+        // 4. AUDIO CROSSFADE
+        // =========================================================================
+
+        let ctx = null;
+        let master = null;
+        let buf = null;
+        let started = false;
+        let wantSong = false;
+
+        function rampMaster(to, secs) {
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            master.gain.cancelScheduledValues(now);
+            master.gain.setValueAtTime(master.gain.value, now);
+            master.gain.linearRampToValueAtTime(to, now + secs);
+        }
+
+        function startLayer(when, first) {
+            if (!buf || !ctx) return;
+            const dur = buf.duration;
+            const X = Math.max(0, Math.min(SONG.crossfade, dur / 2 - 0.5));
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const g = ctx.createGain();
+            src.connect(g);
+            g.connect(master);
+
+            if (first) {
+                g.gain.setValueAtTime(1, when);
+            } else {
+                g.gain.setValueAtTime(0, when);
+                g.gain.linearRampToValueAtTime(1, when + X);
+            }
+            g.gain.setValueAtTime(1, when + dur - X);
+            g.gain.linearRampToValueAtTime(0, when + dur);
+
+            src.start(when);
+            src.stop(when + dur + 0.3);
+
+            const next = when + dur - X;
+            setTimeout(() => startLayer(Math.max(next, ctx.currentTime), false), Math.max(0, (next - ctx.currentTime - 2) * 1000));
+        }
+
+        function beginSong() {
+            if (started || !buf) return;
+            started = true;
+            startLayer(ctx.currentTime + 0.05, true);
+        }
+
+        function initSong() {
+            if (ctx) return;
+            songMsg = 'loading';
+            showDbg();
+            try {
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+                master = ctx.createGain();
+                master.gain.value = 0;
+                master.connect(ctx.destination);
+                ctx.onstatechange = () => {
+                    if (ctx.state === 'running' && wantSong) {
+                        songMsg = 'playing';
+                        showDbg();
+                    }
+                };
+                fetch(SONG.src + '?v=' + ASSET_VER)
+                    .then(r => {
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
+                        return r.arrayBuffer();
+                    })
+                    .then(ab => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+                    .then(b => {
+                        buf = b;
+                        songMsg = 'OK';
+                        showDbg();
+                        if (wantSong) {
+                            beginSong();
+                            rampMaster(SONG.volume, SONG.fadeIn);
+                        }
+                    })
+                    .catch(() => {
+                        songMsg = 'FAILED (cek ' + SONG.src + ')';
+                        showDbg();
+                    });
+            } catch (e) {
+                songMsg = 'Not supported';
+                showDbg();
+            }
+        }
+
+        function playSong() {
+            wantSong = true;
+            if (!ctx) initSong();
+            if (!ctx) return;
+            if (ctx.state !== 'running') ctx.resume().catch(() => { });
+            if (buf) {
+                beginSong();
+                rampMaster(SONG.volume, SONG.fadeIn);
+            }
+            songMsg = ctx.state === 'running' ? 'playing' : 'Touch the screen';
+            showDbg();
+        }
+
+        ['touchend', 'click'].forEach(ev => {
+            document.addEventListener(ev, () => {
+                if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { });
+            }, { passive: true });
+        });
+
+
+        // =========================================================================
+        // 5. BANTUAN KAMERA ERROR (#camfix) & KAMERA BEBAS
+        // =========================================================================
+
+        const UA = navigator.userAgent;
+        const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const IS_CHROME_IOS = IS_IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
+        const IS_ANDROID = /Android/i.test(UA);
+        const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|TikTok|musical_ly|Snapchat|Twitter|Telegram|KAKAOTALK|LinkedInApp|Pinterest|GSA\/|; wv\)/i.test(UA);
+
+        function showCamFix(kind) {
+            if (!camfix) return;
+            if (IN_APP && kind !== 'busy' && kind !== 'nocamera') kind = 'inapp';
+            if (cfMsg) cfMsg.textContent = CAMFIX_TEXT[kind] || CAMFIX_TEXT.denied;
+
+            let steps = [];
+            if (kind === 'denied') {
+                steps = IS_CHROME_IOS ? CAMFIX_STEPS.chromeios : IS_IOS ? CAMFIX_STEPS.ios : IS_ANDROID ? CAMFIX_STEPS.android : CAMFIX_STEPS.other;
+            } else if (kind === 'inapp') {
+                steps = CAMFIX_STEPS.inapp;
+            }
+
+            if (cfSteps) {
+                cfSteps.innerHTML = '';
+                steps.forEach(t => {
+                    const li = document.createElement('li');
+                    li.textContent = t;
+                    cfSteps.appendChild(li);
+                });
+                cfSteps.style.display = steps.length ? '' : 'none';
+            }
+            if (cfCopy) cfCopy.style.display = kind === 'inapp' ? '' : 'none';
+            if (cfRetry) {
+                cfRetry.style.display = (kind === 'inapp' || kind === 'insecure') ? 'none' : '';
+                cfRetry.disabled = false;
+                cfRetry.textContent = 'Try again';
+            }
+            camfix.classList.add('on');
+        }
+
+        async function detectKind() {
+            if (!window.isSecureContext) return 'insecure';
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'inapp';
+            try {
+                const st = await navigator.permissions.query({ name: 'camera' });
+                st.onchange = () => {
+                    if (st.state === 'granted') location.reload();
+                };
+            } catch (e) { }
+            return 'denied';
+        }
+
+        function gum(c) {
+            const md = navigator.mediaDevices;
+            if (md && md.getUserMedia) return md.getUserMedia(c);
+            const g = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+            return g ? new Promise((ok, no) => g.call(navigator, c, ok, no)) : Promise.reject({ name: 'NotSupportedError' });
+        }
+
+        function mapCameraError(e) {
+            const n = (e && e.name) || '';
+            return n === 'NotSupportedError' ? 'inapp'
+                : (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') ? 'nocamera'
+                    : (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') ? 'busy'
+                        : 'denied';
+        }
+
+        async function startCamera() {
+            if (!window.isSecureContext) {
+                cam = 'ERROR';
+                showDbg();
+                showCamFix('insecure');
+                return;
+            }
+            try {
+                let stream;
+                try {
+                    stream = await gum({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                } catch (e) {
+                    if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) {
+                        stream = await gum({ video: true, audio: false });
+                    } else {
+                        throw e;
+                    }
+                }
+                if (videoEl) {
+                    videoEl.srcObject = stream;
+                    await videoEl.play().catch(() => { });
+                }
+                cam = 'OK';
+                showDbg();
+                setTimeout(initSong, 800);
+                if (FREE_AR.autoSummon) summonChar11();
+            } catch (e) {
+                cam = 'ERROR';
+                showDbg();
+                showCamFix(mapCameraError(e));
+            }
+        }
+
+        if (cfRetry) {
+            cfRetry.addEventListener('click', () => {
+                if (!window.isSecureContext) {
+                    showCamFix('insecure');
+                    return;
+                }
+                cfRetry.disabled = true;
+                cfRetry.textContent = 'Opening camera...';
+                const timer = setTimeout(() => {
+                    cfRetry.disabled = false;
+                    cfRetry.textContent = 'Try again';
+                }, 15000);
+
+                gum({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    .catch(e => {
+                        if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) {
+                            return gum({ video: true, audio: false });
+                        }
+                        throw e;
+                    })
+                    .then(s => {
+                        clearTimeout(timer);
+                        s.getTracks().forEach(t => t.stop());
+                        cfRetry.textContent = 'Starting...';
+                        location.reload();
+                    })
+                    .catch(e => {
+                        clearTimeout(timer);
+                        showCamFix(mapCameraError(e));
+                    });
+            });
+        }
+
+        if (cfCopy) {
+            cfCopy.addEventListener('click', () => {
+                const done = () => { cfCopy.textContent = 'Link copied'; };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(location.href).then(done).catch(() => { });
+                } else {
+                    const t = document.createElement('textarea');
+                    t.value = location.href;
+                    document.body.appendChild(t);
+                    t.select();
+                    try { document.execCommand('copy'); done(); } catch (e) { }
+                    t.remove();
+                }
+            });
+        }
+
+
+        // =========================================================================
+        // 6. SUMMON CHAR 11 & GESTUR (GESER, PINCH, SCROLL, LETAKKAN)
+        // =========================================================================
+
+        const targetEl = document.getElementById('char11-target');
+        const holder = document.createElement('a-entity');
+        holder.setAttribute('visible', 'false');
+        if (scene) scene.appendChild(holder);
+
+        let fxEntity = null;
+        let modelEntity = null;
+        let baseScale = 8;
+        let currentScale = 8;
+        let basePos = { x: 0, y: 2, z: -FREE_AR.defaultDistance };
+
+        function parseVec3(str, fallback) {
+            if (!str) return { ...fallback };
+            const parts = str.trim().split(/\s+/).map(Number);
+            return {
+                x: Number.isFinite(parts[0]) ? parts[0] : fallback.x,
+                y: Number.isFinite(parts[1]) ? parts[1] : fallback.y,
+                z: Number.isFinite(parts[2]) ? parts[2] : fallback.z
+            };
+        }
+
+        function ensureChar11Built() {
+            if (!targetEl || modelEntity) return;
+
+            const rotStr = targetEl.dataset.rot || '0 0 0';
+            const posParsed = parseVec3(targetEl.dataset.pos, { x: 0, y: 2, z: 0 });
+            const scaleParsed = parseVec3(targetEl.dataset.scale, { x: 8, y: 8, z: 8 });
+            const anim = targetEl.dataset.anim || 'loop';
+            const fxMode = targetEl.dataset.fx;
+
+            baseScale = scaleParsed.x || 8;
+            currentScale = baseScale;
+            basePos = {
+                x: posParsed.x,
+                y: posParsed.y,
+                z: -(FREE_AR.defaultDistance + posParsed.z)
+            };
+
+            if (FX_MODES[fxMode]) {
+                fxEntity = document.createElement('a-entity');
+                fxEntity.setAttribute('fall-fx', 'mode: ' + fxMode + '; active: true');
+                holder.appendChild(fxEntity);
+            }
+
+            const m = document.createElement('a-gltf-model');
+            m.setAttribute('src', targetEl.dataset.glb + '?v=' + ASSET_VER);
+            m.setAttribute('rotation', rotStr);
+            m.setAttribute('position', '0 0 0');
+            m.setAttribute('scale', baseScale + ' ' + baseScale + ' ' + baseScale);
+            if (anim !== 'none') m.setAttribute('play-anim', 'mode: ' + anim);
+
+            m.addEventListener('model-loaded', () => {
+                glb = 'OK';
+                showDbg();
+            });
+            m.addEventListener('model-error', () => {
+                glb = 'FAILED (cek path ' + targetEl.dataset.glb + ')';
+                showDbg();
+            });
+
+            glb = 'loading';
+            holder.appendChild(m);
+            modelEntity = m;
+        }
+
+        function applyTransform() {
+            holder.setAttribute('position', basePos.x.toFixed(3) + ' ' + basePos.y.toFixed(3) + ' ' + basePos.z.toFixed(3));
+            if (modelEntity) {
+                modelEntity.setAttribute('scale', currentScale.toFixed(3) + ' ' + currentScale.toFixed(3) + ' ' + currentScale.toFixed(3));
+            }
+        }
+
+        function resetTransform() {
+            const posParsed = parseVec3(targetEl && targetEl.dataset.pos, { x: 0, y: 2, z: 0 });
+            const scaleParsed = parseVec3(targetEl && targetEl.dataset.scale, { x: 8, y: 8, z: 8 });
+            baseScale = scaleParsed.x || 8;
+            currentScale = baseScale;
+            basePos = {
+                x: posParsed.x,
+                y: posParsed.y,
+                z: -(FREE_AR.defaultDistance + posParsed.z)
+            };
+            applyTransform();
+        }
+
+        function summonChar11() {
+            ensureChar11Built();
+            resetTransform();
+            holder.setAttribute('visible', 'true');
+            if (fxEntity) fxEntity.setAttribute('fall-fx', 'active: true');
+            summonState = 'summoned';
+            playSong();
+            showDbg();
+        }
+
+        function updatePlaceButton() {
+            if (!btnPlace) return;
+            btnPlace.textContent = placedLocked ? 'Letakkan: Terkunci' : 'Letakkan: Bebas';
+            btnPlace.classList.toggle('active', placedLocked);
+        }
+
+        if (btnSummon) {
+            btnSummon.addEventListener('click', summonChar11);
+        }
+
+        if (btnPlace) {
+            btnPlace.addEventListener('click', () => {
+                placedLocked = !placedLocked;
+                updatePlaceButton();
+                if (hint) {
+                    hint.textContent = placedLocked
+                        ? 'Posisi dikunci di tempat • Tap Letakkan lagi untuk geser/pinch'
+                        : '1 jari geser • 2 jari pinch • Scroll untuk jarak';
+                }
+                showDbg();
+            });
+        }
+
+        if (btnReset) {
+            btnReset.addEventListener('click', () => {
+                resetTransform();
+                showDbg();
+            });
+        }
+
+        // Gestur sentuh: 1 jari geser (x, y), 2 jari pinch (scale) & scroll vertikal (z)
+        let lastTouches = [];
+        let lastPinchDist = 0;
+
+        function getTouchDist(t1, t2) {
+            const dx = t1.clientX - t2.clientX;
+            const dy = t1.clientY - t2.clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (placedLocked || !modelEntity) return;
+            lastTouches = Array.from(e.touches);
+            if (lastTouches.length === 2) {
+                lastPinchDist = getTouchDist(lastTouches[0], lastTouches[1]);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', e => {
+            if (placedLocked || !modelEntity) return;
+            const touches = Array.from(e.touches);
+
+            if (touches.length === 1 && lastTouches.length === 1) {
+                const dx = touches[0].clientX - lastTouches[0].clientX;
+                const dy = touches[0].clientY - lastTouches[0].clientY;
+                basePos.x += dx * FREE_AR.dragSpeedX;
+                basePos.y -= dy * FREE_AR.dragSpeedY;
+                applyTransform();
+            } else if (touches.length === 2) {
+                const dist = getTouchDist(touches[0], touches[1]);
+                if (lastPinchDist > 0 && dist > 0) {
+                    const ratio = dist / lastPinchDist;
+                    currentScale = Math.min(FREE_AR.maxScale, Math.max(FREE_AR.minScale, currentScale * ratio));
+                }
+                lastPinchDist = dist;
+
+                if (lastTouches.length === 2) {
+                    const prevMidY = (lastTouches[0].clientY + lastTouches[1].clientY) / 2;
+                    const currMidY = (touches[0].clientY + touches[1].clientY) / 2;
+                    const dyMid = currMidY - prevMidY;
+                    basePos.z = Math.min(-FREE_AR.minZ, Math.max(-FREE_AR.maxZ, basePos.z - dyMid * FREE_AR.scrollSpeed * 2));
+                }
+                applyTransform();
+            }
+
+            lastTouches = touches;
+        }, { passive: true });
+
+        window.addEventListener('touchend', e => {
+            lastTouches = Array.from(e.touches);
+            if (lastTouches.length < 2) lastPinchDist = 0;
+        }, { passive: true });
+
+        // Scroll mouse / trackpad untuk maju-mundur (z)
+        window.addEventListener('wheel', e => {
+            if (placedLocked || !modelEntity) return;
+            basePos.z = Math.min(-FREE_AR.minZ, Math.max(-FREE_AR.maxZ, basePos.z - e.deltaY * FREE_AR.scrollSpeed));
+            applyTransform();
+        }, { passive: true });
+
+        window.addEventListener('error', e => {
+            if (DEBUG && dbg) dbg.textContent = 'Error: ' + e.message;
+        });
+        window.addEventListener('unhandledrejection', e => {
+            if (DEBUG && dbg) dbg.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason);
+        });
+
+        updatePlaceButton();
+        startCamera();
+    </script>
+
+</body>
+
+</html>
