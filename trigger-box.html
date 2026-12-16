@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow">
-    <title>Christmas 2026</title>
+    <title>Trigger Box - Char 11</title>
 
     <link rel="preconnect" href="https://aframe.io">
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
@@ -23,7 +23,7 @@
             -webkit-user-select: none
         }
 
-        /* Lapisan video kamera belakang di paling bawah */
+        /* Video kamera fallback (iOS / non-WebXR) di paling bawah */
         #cam-video {
             position: fixed;
             inset: 0;
@@ -34,7 +34,6 @@
             background: #000
         }
 
-        /* Scene 3D transparan di atas video kamera */
         a-scene {
             position: fixed;
             inset: 0;
@@ -50,7 +49,7 @@
             top: calc(10px + env(safe-area-inset-top, 0px));
             left: 0;
             right: 0;
-            z-index: 20;
+            z-index: 25;
             text-align: center;
             font-weight: 600;
             line-height: 1.25;
@@ -64,7 +63,7 @@
             top: calc(12px + env(safe-area-inset-top, 0px));
             left: 0;
             right: 0;
-            z-index: 15;
+            z-index: 20;
             text-align: center;
             color: #ff0;
             font-size: .8rem;
@@ -78,7 +77,7 @@
             left: 0;
             right: 0;
             bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-            z-index: 15;
+            z-index: 20;
             text-align: center;
             color: #fff;
             font-size: .9rem;
@@ -87,13 +86,12 @@
             padding: 0 20px
         }
 
-        /* Panel kontrol bawah untuk summon, letakkan/kunci, dan reset */
         #controls {
             position: fixed;
             left: 0;
             right: 0;
             bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-            z-index: 20;
+            z-index: 25;
             display: flex;
             gap: 8px;
             justify-content: center;
@@ -109,7 +107,7 @@
             font-size: .85rem;
             font-weight: 700;
             cursor: pointer;
-            background: rgba(20, 24, 32, .78);
+            background: rgba(20, 24, 32, .8);
             color: #fff;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
@@ -207,10 +205,10 @@
 
     <p id="top-custom-text"></p>
     <p id="dbg"></p>
-    <p id="hint">1 jari geser • 2 jari pinch • Scroll untuk jarak</p>
+    <p id="hint">Arahkan ke permukaan • Tap untuk letakkan • Pinch 2 jari untuk zoom</p>
 
     <div id="controls">
-        <button type="button" class="ctrl-btn primary" id="btn-summon">Summon Ulang</button>
+        <button type="button" class="ctrl-btn primary" id="btn-summon">Summon</button>
         <button type="button" class="ctrl-btn" id="btn-place">Letakkan: Bebas</button>
         <button type="button" class="ctrl-btn" id="btn-reset">Reset</button>
     </div>
@@ -226,12 +224,19 @@
         </div>
     </div>
 
-    <a-scene embedded renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true"
-        color-space="sRGB" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-scene id="ar-scene" embedded webxr="optionalFeatures: hit-test,dom-overlay; overlayElement: #controls;"
+        renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true" color-space="sRGB"
+        vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
 
-        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+        <a-camera id="ar-cam" position="0 0 0" look-controls="enabled: false"></a-camera>
         <a-entity light="type: ambient; intensity: 1.2"></a-entity>
         <a-entity light="type: directional; intensity: 1.5" position="1 2 3"></a-entity>
+
+        <!-- Cincin reticle untuk WebXR hit-test di permukaan datar (Android) -->
+        <a-ring id="reticle" rotation="-90 0 0" radius-inner="0.14" radius-outer="0.19" color="#f2b630"
+            visible="false"></a-ring>
+
+        <!-- Data char 11 -->
         <a-entity id="char11-target" class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0"
             data-pos="0 2 0" data-scale="8 8 8" data-anim="loop" data-fx="snow"></a-entity>
     </a-scene>
@@ -244,24 +249,22 @@
         const DEBUG = true;
 
         const TOP_TEXT = {
-            text: 'Char 11 — Free AR Mode',
+            text: 'Char 11 — Surface & Spatial AR',
             color: '#ffffff',
             size: '16px'
         };
 
         const ASSET_VER = '1';
 
-        // Jarak default objek di depan kamera saat muncul tanpa target kartu
-        const FREE_AR = {
+        const PLACE_CFG = {
             autoSummon: true,
-            defaultDistance: 12, // jarak Z di depan kamera (menyesuaikan scale besar char11)
+            defaultDistance: 12,
             minScale: 1,
             maxScale: 24,
-            minZ: 4,
-            maxZ: 28,
+            gyroYawFactor: 0.14,   // respons gerak kiri-kanan saat HP diputar (iOS / non-WebXR)
+            gyroPitchFactor: 0.10, // respons gerak atas-bawah saat HP dimiringkan (iOS / non-WebXR)
             dragSpeedX: 0.025,
-            dragSpeedY: 0.025,
-            scrollSpeed: 0.015
+            dragSpeedY: 0.025
         };
 
         const FX_MODES = {
@@ -319,7 +322,8 @@
         const topCustomText = document.getElementById('top-custom-text');
         const dbg = document.getElementById('dbg');
         const hint = document.getElementById('hint');
-        const scene = document.querySelector('a-scene');
+        const scene = document.getElementById('ar-scene');
+        const reticle = document.getElementById('reticle');
         const videoEl = document.getElementById('cam-video');
         const btnSummon = document.getElementById('btn-summon');
         const btnPlace = document.getElementById('btn-place');
@@ -353,8 +357,8 @@
         applyTopText();
         if (dbg) dbg.style.display = DEBUG ? '' : 'none';
 
+        let trackingMode = 'init'; // 'webxr-hit-test' | 'gyro-spatial'
         let cam = 'loading';
-        let summonState = 'idle';
         let placedLocked = false;
         let glb = '';
         let songMsg = 'wait for the camera';
@@ -362,9 +366,8 @@
         function showDbg() {
             if (!DEBUG || !dbg) return;
             dbg.textContent =
-                'mode: free-ar' +
-                ' | camera: ' + cam +
-                ' | summon: ' + summonState +
+                'ar: ' + trackingMode +
+                ' | cam: ' + cam +
                 ' | lock: ' + (placedLocked ? 'placed' : 'free') +
                 (glb ? ' | GLB: ' + glb : '') +
                 (FXLOG.anim ? ' | anim: ' + FXLOG.anim : '') +
@@ -509,7 +512,7 @@
                 if (!this.flakes || !this.group) return;
                 this.group.visible = this.data.active;
                 if (!this.data.active) return;
-                const d = FREE_AR.defaultDistance;
+                const d = PLACE_CFG.defaultDistance;
                 const e = this.cam.projectionMatrix.elements;
                 if (!(d > 0) || !e[0] || !e[5]) return;
                 const hw = Math.abs(d / e[0]);
@@ -649,7 +652,7 @@
 
 
         // =========================================================================
-        // 5. BANTUAN KAMERA ERROR (#camfix) & KAMERA BEBAS
+        // 5. BANTUAN KAMERA ERROR (#camfix) & PERMISSION
         // =========================================================================
 
         const UA = navigator.userAgent;
@@ -688,18 +691,6 @@
             camfix.classList.add('on');
         }
 
-        async function detectKind() {
-            if (!window.isSecureContext) return 'insecure';
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'inapp';
-            try {
-                const st = await navigator.permissions.query({ name: 'camera' });
-                st.onchange = () => {
-                    if (st.state === 'granted') location.reload();
-                };
-            } catch (e) { }
-            return 'denied';
-        }
-
         function gum(c) {
             const md = navigator.mediaDevices;
             if (md && md.getUserMedia) return md.getUserMedia(c);
@@ -713,39 +704,6 @@
                 : (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') ? 'nocamera'
                     : (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') ? 'busy'
                         : 'denied';
-        }
-
-        async function startCamera() {
-            if (!window.isSecureContext) {
-                cam = 'ERROR';
-                showDbg();
-                showCamFix('insecure');
-                return;
-            }
-            try {
-                let stream;
-                try {
-                    stream = await gum({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-                } catch (e) {
-                    if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) {
-                        stream = await gum({ video: true, audio: false });
-                    } else {
-                        throw e;
-                    }
-                }
-                if (videoEl) {
-                    videoEl.srcObject = stream;
-                    await videoEl.play().catch(() => { });
-                }
-                cam = 'OK';
-                showDbg();
-                setTimeout(initSong, 800);
-                if (FREE_AR.autoSummon) summonChar11();
-            } catch (e) {
-                cam = 'ERROR';
-                showDbg();
-                showCamFix(mapCameraError(e));
-            }
         }
 
         if (cfRetry) {
@@ -799,7 +757,7 @@
 
 
         // =========================================================================
-        // 6. SUMMON CHAR 11 & GESTUR (GESER, PINCH, SCROLL, LETAKKAN)
+        // 6. HYBRID AR: WEBXR HIT-TEST (ANDROID) + GYRO SPATIAL (IPHONE/FALLBACK)
         // =========================================================================
 
         const targetEl = document.getElementById('char11-target');
@@ -811,7 +769,17 @@
         let modelEntity = null;
         let baseScale = 8;
         let currentScale = 8;
-        let basePos = { x: 0, y: 2, z: -FREE_AR.defaultDistance };
+        let anchorPos = { x: 0, y: 2, z: -PLACE_CFG.defaultDistance };
+        let manualOffset = { x: 0, y: 0, z: 0 };
+        let gyroOffset = { x: 0, y: 0 };
+        let originAlpha = null;
+        let originBeta = null;
+        let xrSession = null;
+        let xrRefSpace = null;
+        let xrViewerSpace = null;
+        let xrHitSource = null;
+        let hasHitPose = false;
+        const hitPos = new AFRAME.THREE.Vector3();
 
         function parseVec3(str, fallback) {
             if (!str) return { ...fallback };
@@ -827,18 +795,12 @@
             if (!targetEl || modelEntity) return;
 
             const rotStr = targetEl.dataset.rot || '0 0 0';
-            const posParsed = parseVec3(targetEl.dataset.pos, { x: 0, y: 2, z: 0 });
             const scaleParsed = parseVec3(targetEl.dataset.scale, { x: 8, y: 8, z: 8 });
             const anim = targetEl.dataset.anim || 'loop';
             const fxMode = targetEl.dataset.fx;
 
             baseScale = scaleParsed.x || 8;
             currentScale = baseScale;
-            basePos = {
-                x: posParsed.x,
-                y: posParsed.y,
-                z: -(FREE_AR.defaultDistance + posParsed.z)
-            };
 
             if (FX_MODES[fxMode]) {
                 fxEntity = document.createElement('a-entity');
@@ -867,34 +829,169 @@
             modelEntity = m;
         }
 
-        function applyTransform() {
-            holder.setAttribute('position', basePos.x.toFixed(3) + ' ' + basePos.y.toFixed(3) + ' ' + basePos.z.toFixed(3));
+        function updateHolderPose() {
+            const px = anchorPos.x + manualOffset.x + (trackingMode === 'gyro-spatial' ? gyroOffset.x : 0);
+            const py = anchorPos.y + manualOffset.y + (trackingMode === 'gyro-spatial' ? gyroOffset.y : 0);
+            const pz = anchorPos.z + manualOffset.z;
+            holder.setAttribute('position', px.toFixed(3) + ' ' + py.toFixed(3) + ' ' + pz.toFixed(3));
             if (modelEntity) {
                 modelEntity.setAttribute('scale', currentScale.toFixed(3) + ' ' + currentScale.toFixed(3) + ' ' + currentScale.toFixed(3));
             }
         }
 
-        function resetTransform() {
+        function resetPlacement() {
             const posParsed = parseVec3(targetEl && targetEl.dataset.pos, { x: 0, y: 2, z: 0 });
             const scaleParsed = parseVec3(targetEl && targetEl.dataset.scale, { x: 8, y: 8, z: 8 });
             baseScale = scaleParsed.x || 8;
             currentScale = baseScale;
-            basePos = {
+            anchorPos = {
                 x: posParsed.x,
                 y: posParsed.y,
-                z: -(FREE_AR.defaultDistance + posParsed.z)
+                z: -(PLACE_CFG.defaultDistance + posParsed.z)
             };
-            applyTransform();
+            manualOffset = { x: 0, y: 0, z: 0 };
+            gyroOffset = { x: 0, y: 0 };
+            originAlpha = null;
+            originBeta = null;
+            updateHolderPose();
         }
 
         function summonChar11() {
             ensureChar11Built();
-            resetTransform();
+            resetPlacement();
             holder.setAttribute('visible', 'true');
             if (fxEntity) fxEntity.setAttribute('fall-fx', 'active: true');
-            summonState = 'summoned';
             playSong();
             showDbg();
+        }
+
+        async function enableGyroSensor() {
+            if (typeof DeviceOrientationEvent === 'undefined') return;
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const res = await DeviceOrientationEvent.requestPermission();
+                    if (res !== 'granted') return;
+                } catch (e) {
+                    return;
+                }
+            }
+            window.addEventListener('deviceorientation', e => {
+                if (placedLocked || trackingMode !== 'gyro-spatial') return;
+                if (typeof e.alpha !== 'number' || typeof e.beta !== 'number') return;
+                if (originAlpha === null) originAlpha = e.alpha;
+                if (originBeta === null) originBeta = e.beta;
+
+                let dAlpha = e.alpha - originAlpha;
+                if (dAlpha > 180) dAlpha -= 360;
+                if (dAlpha < -180) dAlpha += 360;
+                const dBeta = e.beta - originBeta;
+
+                gyroOffset.x = -dAlpha * PLACE_CFG.gyroYawFactor;
+                gyroOffset.y = -dBeta * PLACE_CFG.gyroPitchFactor;
+                updateHolderPose();
+            }, { passive: true });
+        }
+
+        async function startFallbackCamera() {
+            trackingMode = 'gyro-spatial';
+            if (videoEl) videoEl.style.display = 'block';
+            if (!window.isSecureContext) {
+                cam = 'ERROR';
+                showDbg();
+                showCamFix('insecure');
+                return;
+            }
+            try {
+                let stream;
+                try {
+                    stream = await gum({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                } catch (e) {
+                    if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) {
+                        stream = await gum({ video: true, audio: false });
+                    } else {
+                        throw e;
+                    }
+                }
+                if (videoEl) {
+                    videoEl.srcObject = stream;
+                    await videoEl.play().catch(() => { });
+                }
+                cam = 'OK';
+                showDbg();
+                setTimeout(initSong, 800);
+                if (PLACE_CFG.autoSummon) summonChar11();
+            } catch (e) {
+                cam = 'ERROR';
+                showDbg();
+                showCamFix(mapCameraError(e));
+            }
+        }
+
+        function onXrFrame(time, frame) {
+            if (!xrSession || !frame) return;
+            xrSession.requestAnimationFrame(onXrFrame);
+
+            if (xrHitSource && xrRefSpace && !placedLocked) {
+                const hits = frame.getHitResults(xrHitSource);
+                if (hits && hits.length > 0) {
+                    const pose = hits[0].getPose(xrRefSpace);
+                    if (pose) {
+                        hitPos.set(pose.transform.position.x, pose.transform.position.y, pose.transform.position.z);
+                        hasHitPose = true;
+                        if (reticle) {
+                            reticle.setAttribute('visible', 'true');
+                            reticle.setAttribute('position', hitPos.x.toFixed(3) + ' ' + hitPos.y.toFixed(3) + ' ' + hitPos.z.toFixed(3));
+                        }
+                    }
+                } else if (reticle) {
+                    reticle.setAttribute('visible', 'false');
+                }
+            }
+        }
+
+        async function tryStartWebXR() {
+            if (!navigator.xr || !navigator.xr.isSessionSupported) return false;
+            try {
+                const supported = await navigator.xr.isSessionSupported('immersive-ar');
+                if (!supported) return false;
+
+                const sessionInit = {
+                    requiredFeatures: ['hit-test'],
+                    optionalFeatures: ['dom-overlay']
+                };
+                const domOverlayEl = document.body;
+                if (domOverlayEl) {
+                    sessionInit.domOverlay = { root: domOverlayEl };
+                }
+
+                xrSession = await navigator.xr.requestSession('immersive-ar', sessionInit);
+                trackingMode = 'webxr-hit-test';
+                cam = 'OK';
+                if (videoEl) videoEl.style.display = 'none';
+                scene.renderer.xr.enabled = true;
+                scene.renderer.xr.setReferenceSpaceType('local');
+                await scene.renderer.xr.setSession(xrSession);
+
+                xrRefSpace = await xrSession.requestReferenceSpace('local');
+                xrViewerSpace = await xrSession.requestReferenceSpace('viewer');
+                if (xrSession.requestHitTestSource) {
+                    xrHitSource = await xrSession.requestHitTestSource({ space: xrViewerSpace });
+                }
+
+                xrSession.addEventListener('end', () => {
+                    xrSession = null;
+                    xrHitSource = null;
+                    if (reticle) reticle.setAttribute('visible', 'false');
+                });
+
+                xrSession.requestAnimationFrame(onXrFrame);
+                showDbg();
+                setTimeout(initSong, 800);
+                if (PLACE_CFG.autoSummon) summonChar11();
+                return true;
+            } catch (e) {
+                return false;
+            }
         }
 
         function updatePlaceButton() {
@@ -904,17 +1001,27 @@
         }
 
         if (btnSummon) {
-            btnSummon.addEventListener('click', summonChar11);
+            btnSummon.addEventListener('click', () => {
+                enableGyroSensor();
+                summonChar11();
+            });
         }
 
         if (btnPlace) {
             btnPlace.addEventListener('click', () => {
+                enableGyroSensor();
                 placedLocked = !placedLocked;
+                if (placedLocked && trackingMode === 'webxr-hit-test' && hasHitPose) {
+                    anchorPos = { x: hitPos.x, y: hitPos.y, z: hitPos.z };
+                    manualOffset = { x: 0, y: 0, z: 0 };
+                    if (reticle) reticle.setAttribute('visible', 'false');
+                    updateHolderPose();
+                }
                 updatePlaceButton();
                 if (hint) {
                     hint.textContent = placedLocked
-                        ? 'Posisi dikunci di tempat • Tap Letakkan lagi untuk geser/pinch'
-                        : '1 jari geser • 2 jari pinch • Scroll untuk jarak';
+                        ? 'Posisi diletakkan & dikunci • Tap Letakkan untuk ubah'
+                        : 'Arahkan ke permukaan • Tap untuk letakkan • Pinch 2 jari untuk zoom';
                 }
                 showDbg();
             });
@@ -922,23 +1029,23 @@
 
         if (btnReset) {
             btnReset.addEventListener('click', () => {
-                resetTransform();
+                resetPlacement();
                 showDbg();
             });
         }
 
-        // Gestur sentuh: 1 jari geser (x, y), 2 jari pinch (scale) & scroll vertikal (z)
+        // Gestur: 1 jari geser, 2 jari pinch untuk zoom/scale, dan tap untuk meletakkan posisi
         let lastTouches = [];
         let lastPinchDist = 0;
+        let touchMoved = false;
 
         function getTouchDist(t1, t2) {
-            const dx = t1.clientX - t2.clientX;
-            const dy = t1.clientY - t2.clientY;
-            return Math.hypot(dx, dy);
+            return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
         }
 
         window.addEventListener('touchstart', e => {
-            if (placedLocked || !modelEntity) return;
+            enableGyroSensor();
+            touchMoved = false;
             lastTouches = Array.from(e.touches);
             if (lastTouches.length === 2) {
                 lastPinchDist = getTouchDist(lastTouches[0], lastTouches[1]);
@@ -946,45 +1053,50 @@
         }, { passive: true });
 
         window.addEventListener('touchmove', e => {
-            if (placedLocked || !modelEntity) return;
             const touches = Array.from(e.touches);
+            if (touches.length > 0 && lastTouches.length > 0) {
+                const moveDelta = Math.hypot(
+                    touches[0].clientX - lastTouches[0].clientX,
+                    touches[0].clientY - lastTouches[0].clientY
+                );
+                if (moveDelta > 6 || touches.length === 2) touchMoved = true;
+            }
 
-            if (touches.length === 1 && lastTouches.length === 1) {
-                const dx = touches[0].clientX - lastTouches[0].clientX;
-                const dy = touches[0].clientY - lastTouches[0].clientY;
-                basePos.x += dx * FREE_AR.dragSpeedX;
-                basePos.y -= dy * FREE_AR.dragSpeedY;
-                applyTransform();
-            } else if (touches.length === 2) {
-                const dist = getTouchDist(touches[0], touches[1]);
-                if (lastPinchDist > 0 && dist > 0) {
-                    const ratio = dist / lastPinchDist;
-                    currentScale = Math.min(FREE_AR.maxScale, Math.max(FREE_AR.minScale, currentScale * ratio));
+            if (!placedLocked && modelEntity) {
+                if (touches.length === 1 && lastTouches.length === 1) {
+                    const dx = touches[0].clientX - lastTouches[0].clientX;
+                    const dy = touches[0].clientY - lastTouches[0].clientY;
+                    manualOffset.x += dx * PLACE_CFG.dragSpeedX;
+                    manualOffset.y -= dy * PLACE_CFG.dragSpeedY;
+                    updateHolderPose();
+                } else if (touches.length === 2) {
+                    const dist = getTouchDist(touches[0], touches[1]);
+                    if (lastPinchDist > 0 && dist > 0) {
+                        const ratio = dist / lastPinchDist;
+                        currentScale = Math.min(PLACE_CFG.maxScale, Math.max(PLACE_CFG.minScale, currentScale * ratio));
+                        updateHolderPose();
+                    }
+                    lastPinchDist = dist;
                 }
-                lastPinchDist = dist;
-
-                if (lastTouches.length === 2) {
-                    const prevMidY = (lastTouches[0].clientY + lastTouches[1].clientY) / 2;
-                    const currMidY = (touches[0].clientY + touches[1].clientY) / 2;
-                    const dyMid = currMidY - prevMidY;
-                    basePos.z = Math.min(-FREE_AR.minZ, Math.max(-FREE_AR.maxZ, basePos.z - dyMid * FREE_AR.scrollSpeed * 2));
-                }
-                applyTransform();
             }
 
             lastTouches = touches;
         }, { passive: true });
 
         window.addEventListener('touchend', e => {
+            const wasSingleTap = !touchMoved && e.changedTouches.length === 1 && e.touches.length === 0;
+            const targetIsButton = e.target && e.target.closest && e.target.closest('#controls, #camfix');
+
+            if (wasSingleTap && !targetIsButton && modelEntity && !placedLocked) {
+                if (trackingMode === 'webxr-hit-test' && hasHitPose) {
+                    anchorPos = { x: hitPos.x, y: hitPos.y, z: hitPos.z };
+                    manualOffset = { x: 0, y: 0, z: 0 };
+                    updateHolderPose();
+                }
+            }
+
             lastTouches = Array.from(e.touches);
             if (lastTouches.length < 2) lastPinchDist = 0;
-        }, { passive: true });
-
-        // Scroll mouse / trackpad untuk maju-mundur (z)
-        window.addEventListener('wheel', e => {
-            if (placedLocked || !modelEntity) return;
-            basePos.z = Math.min(-FREE_AR.minZ, Math.max(-FREE_AR.maxZ, basePos.z - e.deltaY * FREE_AR.scrollSpeed));
-            applyTransform();
         }, { passive: true });
 
         window.addEventListener('error', e => {
@@ -995,7 +1107,9 @@
         });
 
         updatePlaceButton();
-        startCamera();
+        tryStartWebXR().then(startedWebXR => {
+            if (!startedWebXR) startFallbackCamera();
+        });
     </script>
 
 </body>
