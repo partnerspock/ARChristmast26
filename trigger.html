@@ -29,6 +29,21 @@
             font-family: system-ui, sans-serif
         }
 
+        /* Teks custom paling atas: selalu tampil (baik DEBUG true maupun false), diatur lewat TOP_TEXT */
+        #top-custom-text {
+            position: fixed;
+            top: calc(10px + env(safe-area-inset-top, 0px));
+            left: 0;
+            right: 0;
+            z-index: 20;
+            text-align: center;
+            font-weight: 600;
+            line-height: 1.25;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, .85);
+            pointer-events: none;
+            padding: 0 16px
+        }
+
         #hint {
             position: fixed;
             left: 0;
@@ -140,6 +155,7 @@
 
 <body>
 
+    <p id="top-custom-text"></p>
     <p id="hint">Opening camera...</p>
     <p id="dbg"></p>
 
@@ -204,11 +220,19 @@
 
     <script>
         // =========================================================================
-        // 1. KONFIGURASI UTAMA (EDIT ANGKA & ASET DI SINI)
+        // 1. KONFIGURASI UTAMA (EDIT ANGKA, TEKS & ASET DI SINI)
         // =========================================================================
 
-        // TESTING: true = tampilkan teks debug di atas layar, false = sembunyikan
+        // TESTING: true = tampilkan teks debug kuning, false = sembunyikan
         const DEBUG = true;
+
+        // TEKS CUSTOM PALING ATAS: selalu muncul saat DEBUG true maupun false
+        // Kosongkan text: '' kalau ingin disembunyikan sementara.
+        const TOP_TEXT = {
+            text: 'Merry Christmas 2026 coba dsini', // isi teks bebas
+            color: '#ffffff',             // warna teks bebas (hex, rgba, atau nama warna)
+            size: '16px'                  // ukuran teks bebas (mis. '14px', '18px', '1.1rem', '4vw')
+        };
 
         // VERSI ASET: naikkan ('2', '3', dst.) saat update GLB / PNG / MP3 agar cache HP tidak nyangkut
         const ASSET_VER = '1';
@@ -273,10 +297,11 @@
 
 
         // =========================================================================
-        // 2. DEBUG & STATUS LOG
+        // 2. TOP CUSTOM TEXT & DEBUG STATUS LOG
         // =========================================================================
 
         const FXLOG = { msg: '', anim: '' };
+        const topCustomText = document.getElementById('top-custom-text');
         const hint = document.getElementById('hint');
         const dbg = document.getElementById('dbg');
         const scene = document.querySelector('a-scene');
@@ -285,6 +310,29 @@
         const cfSteps = document.getElementById('cf-steps');
         const cfRetry = document.getElementById('cf-retry');
         const cfCopy = document.getElementById('cf-copy');
+
+        function applyTopText() {
+            if (!topCustomText) return;
+            const msg = (TOP_TEXT.text || '').trim();
+            if (!msg) {
+                topCustomText.style.display = 'none';
+                if (dbg) dbg.style.top = 'calc(12px + env(safe-area-inset-top, 0px))';
+                return;
+            }
+            topCustomText.textContent = msg;
+            topCustomText.style.color = TOP_TEXT.color || '#ffffff';
+            topCustomText.style.fontSize = TOP_TEXT.size || '16px';
+            topCustomText.style.display = 'block';
+
+            // Geser teks kuning (#dbg) ke bawah teks custom agar tidak tumpang tindih saat DEBUG = true
+            requestAnimationFrame(() => {
+                if (!dbg) return;
+                const bannerHeight = topCustomText.offsetHeight || 0;
+                dbg.style.top = 'calc(' + (16 + bannerHeight) + 'px + env(safe-area-inset-top, 0px))';
+            });
+        }
+
+        applyTopText();
 
         if (dbg) dbg.style.display = DEBUG ? '' : 'none';
 
