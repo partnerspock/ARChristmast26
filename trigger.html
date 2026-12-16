@@ -193,118 +193,228 @@
             data-scale="4.5 4.5 4.5" data-anim="once" data-fx="wood" mindar-image-target="targetIndex: 8"></a-entity>
         <a-entity class="tgt" data-name="char10" data-glb="char10/char10.glb" data-rot="90 0 0" data-pos="0 0 0"
             data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 9"></a-entity> -->
-        <a-entity class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0" data-pos="0 5 0"
+        <a-entity class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0" data-pos="0 2 0"
             data-scale="8 8 8" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 0"></a-entity>
-        <a-entity class="tgt" data-name="char12" data-glb="char12/char10.glb" data-rot="0 0 0" data-pos="0 30 0"
+        <a-entity class="tgt" data-name="char12" data-glb="char12/char10.glb" data-rot="0 0 0" data-pos="0 4 0"
             data-scale="9 9 9" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 1"></a-entity>
-        <a-entity class="tgt" data-name="char13" data-glb="char13/char10.glb" data-rot="0 0 0" data-pos="0 60 0"
+        <a-entity class="tgt" data-name="char13" data-glb="char13/char10.glb" data-rot="0 0 0" data-pos="0 6 0"
             data-scale="10 10 10" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 2"></a-entity>
     </a-scene>
 
 
     <script>
-        // ===== PENGATURAN EFEK: semua angka ada di sini =====
-        // Satuan: lebar kartu = 1 unit. Sumbu Z = tegak lurus kartu (naik dari permukaan kartu).
-        // Penghalus gerakan: model mengikuti kartu dengan halus, jadi tidak goyang.
-        const SMOOTH = {
-            on: true,       // false = ikuti kartu apa adanya (seperti sebelumnya)
-            slow: 3,        // saat kartu nyaris diam: KECILKAN = makin stabil (mis. 1.5), besarkan = lebih responsif
-            fast: 20,       // saat kartu digerakkan: BESARKAN = model lebih cepat menyusul
-            range: 0.05     // batas "gerakan kecil" dianggap goyangan
-        };
+        // =========================================================================
+        // 1. KONFIGURASI UTAMA (EDIT ANGKA & ASET DI SINI)
+        // =========================================================================
 
-        // VERSI ASET: NAIKKAN angka ini (mis. '2', '3') setiap kali kamu push GLB/PNG/lagu baru,
-        // supaya HP tidak memakai file lama dari cache.
+        // TESTING: true = tampilkan teks debug di atas layar, false = sembunyikan
+        const DEBUG = true;
+
+        // VERSI ASET: naikkan ('2', '3', dst.) saat update GLB / PNG / MP3 agar cache HP tidak nyangkut
         const ASSET_VER = '1';
 
-        // Gambar per mode: HANYA ini yang beda antar mode. Animasi & setting sama semua.
-        // Untuk ganti aset, cukup ubah nama file PNG di sini.
+        // Satuan: lebar kartu = 1 unit. Sumbu Z = tegak lurus kartu.
+        const SMOOTH = {
+            on: true,       // false = ikuti kartu apa adanya
+            slow: 3,        // makin kecil = makin stabil saat kartu diam
+            fast: 20,       // makin besar = makin cepat menyusul saat digeser
+            range: 0.05     // batas gerakan kecil dianggap goyangan
+        };
+
+        // Gambar partikel per mode (sesuai data-fx pada target)
         const FX_MODES = {
             snow: { img: 'assets/snowflake.png' },
-            night: { img: 'assets/night.png' },   // <- ganti nama file
-            wood: { img: 'assets/wood.png' },      // <- ganti nama file
-            light: { img: 'assets/light.png' }      // <- ganti nama file
+            night: { img: 'assets/night.png' },
+            wood: { img: 'assets/wood.png' },
+            light: { img: 'assets/light.png' }
         };
 
-        // Setting partikel (dipakai SEMUA mode). Semua angka RELATIF KE LAYAR HP, jadi pasti memenuhi layar.
+        // Setting partikel layar penuh (relatif terhadap ukuran layar)
         const PARTICLE = {
-            count: 60,              // jumlah butiran (turunkan ke 80 kalau HP berat, naikkan kalau mau lebih ramai)
-            sizeMin: 0.005,         // butiran paling kecil (0.015 = 1.5% tinggi layar)
-            sizeMax: 0.05,          // butiran paling besar
-            sizeBias: 1.6,          // 1 = rata, makin besar = makin banyak yang kecil, sedikit yang besar
-            speedMin: 0.04,         // kecepatan jatuh paling lambat (tinggi layar per detik)
-            speedMax: 0.13,         // kecepatan jatuh paling cepat (butiran besar cenderung lebih cepat)
-            flutter: 0.03,          // goyangan kiri-kanan (lebar layar)
-            spin: 0.9,              // kecepatan berputar (0 = tidak berputar)
-            fade: 0.5,              // bagian atas/bawah layar untuk fade in/out (0-0.5)
-            margin: 0.1,            // butiran mulai sedikit di atas layar dan hilang sedikit di bawah layar
-            opacityMin: 0.1,        // transparansi terendah
-            opacityMax: 1           // transparansi tertinggi
+            count: 60,
+            sizeMin: 0.005,
+            sizeMax: 0.05,
+            sizeBias: 1.6,
+            speedMin: 0.04,
+            speedMax: 0.13,
+            flutter: 0.03,
+            spin: 0.9,
+            fade: 0.5,
+            margin: 0.1,
+            opacityMin: 0.1,
+            opacityMax: 1
         };
+
+        // Audio / lagu latar saat kartu terdeteksi
+        const SONG = {
+            src: 'assets/song.mp3',
+            volume: 0.9,
+            fadeIn: 1,
+            fadeOut: 1,
+            crossfade: 2
+        };
+
+        // Teks bantuan kamera error
+        const CAMFIX_TEXT = {
+            denied: 'Camera access is blocked. This experience needs your camera to scan the card.',
+            inapp: 'This browser can’t open the camera. Please open this page in Safari or Chrome.',
+            nocamera: 'No camera was found on this device.',
+            busy: 'The camera is being used by another app. Close it, then try again.',
+            insecure: 'The camera needs a secure (https) connection.'
+        };
+
+        const CAMFIX_STEPS = {
+            ios: ['Tap the “aA” icon in the address bar.', 'Choose Website Settings and set Camera to Allow.', 'Come back here and tap Try again.'],
+            chromeios: ['Open the iPhone Settings app and find your browser (Chrome).', 'Turn on Camera.', 'Come back here and tap Try again.'],
+            android: ['Tap the lock icon next to the address bar.', 'Open Permissions and set Camera to Allow.', 'Come back here and tap Try again.'],
+            other: ['Click the camera or lock icon in the address bar.', 'Allow camera access for this site.', 'Then click Try again.'],
+            inapp: ['Tap the ⋯ or share menu.', 'Choose “Open in Browser” (Safari or Chrome).']
+        };
+
+
+        // =========================================================================
+        // 2. DEBUG & STATUS LOG
+        // =========================================================================
+
         const FXLOG = { msg: '', anim: '' };
+        const hint = document.getElementById('hint');
+        const dbg = document.getElementById('dbg');
+        const scene = document.querySelector('a-scene');
+        const camfix = document.getElementById('camfix');
+        const cfMsg = document.getElementById('cf-msg');
+        const cfSteps = document.getElementById('cf-steps');
+        const cfRetry = document.getElementById('cf-retry');
+        const cfCopy = document.getElementById('cf-copy');
+
+        if (dbg) dbg.style.display = DEBUG ? '' : 'none';
+
+        let cam = 'loading';
+        let card = '';
+        let glb = '';
+        let mind = 'checking';
+        let songMsg = 'wait for the camera';
+
+        function showDbg() {
+            if (!DEBUG || !dbg) return;
+            dbg.textContent =
+                'mind: ' + mind +
+                ' | camera: ' + cam +
+                (card ? ' | card: ' + card : '') +
+                (glb ? ' | GLB: ' + glb : '') +
+                (FXLOG.anim ? ' | anim: ' + FXLOG.anim : '') +
+                ' | song: ' + songMsg +
+                (FXLOG.msg ? ' | ' + FXLOG.msg : '');
+        }
+
+        window.refreshDbg = showDbg;
+        showDbg();
+
+        if (DEBUG) {
+            fetch('assets/test.mind')
+                .then(r => r.arrayBuffer().then(b => {
+                    mind = !r.ok
+                        ? 'NOT FOUND (' + r.status + ') - cek path/nama file .mind'
+                        : b.byteLength < 1000
+                            ? 'INVALID (' + b.byteLength + ' byte)'
+                            : 'OK (' + Math.round(b.byteLength / 1024) + ' KB)';
+                    showDbg();
+                }))
+                .catch(() => {
+                    mind = 'Failed to fetch';
+                    showDbg();
+                });
+        }
+
+
+        // =========================================================================
+        // 3. KOMPONEN A-FRAME & PARTIKEL
+        // =========================================================================
 
         function flakeTex() {
-            const c = document.createElement('canvas'); c.width = c.height = 64;
-            const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
-            g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.6, 'rgba(255,255,255,1)');
-            g.addColorStop(.8, 'rgba(150,190,255,.9)'); g.addColorStop(1, 'rgba(150,190,255,0)');
-            x.fillStyle = g; x.beginPath(); x.arc(32, 32, 30, 0, 6.2832); x.fill();
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const x = c.getContext('2d');
+            const g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.6, 'rgba(255,255,255,1)');
+            g.addColorStop(0.8, 'rgba(150,190,255,.9)');
+            g.addColorStop(1, 'rgba(150,190,255,0)');
+            x.fillStyle = g;
+            x.beginPath();
+            x.arc(32, 32, 30, 0, Math.PI * 2);
+            x.fill();
             return new AFRAME.THREE.CanvasTexture(c);
         }
 
-        // Holder mengikuti kartu dengan penghalus: gerakan kecil (goyangan tracking) diredam,
-        // gerakan besar (HP/kartu digeser) tetap diikuti.
         AFRAME.registerComponent('smooth-follow', {
             init() {
                 const T = AFRAME.THREE;
                 this.src = this.el.targetEl.object3D;
-                this.p = new T.Vector3(); this.q = new T.Quaternion(); this.s = new T.Vector3(1, 1, 1);
-                this.tp = new T.Vector3(); this.tq = new T.Quaternion(); this.ts = new T.Vector3(1, 1, 1);
+                this.p = new T.Vector3();
+                this.q = new T.Quaternion();
+                this.s = new T.Vector3(1, 1, 1);
+                this.tp = new T.Vector3();
+                this.tq = new T.Quaternion();
+                this.ts = new T.Vector3(1, 1, 1);
                 this.ready = false;
                 this.el.object3D.visible = false;
             },
             tick(t, dt) {
-                const o = this.el.object3D, src = this.src;
+                const o = this.el.object3D;
+                const src = this.src;
                 o.visible = src.visible;
-                if (!src.visible) { this.ready = false; return; }
+                if (!src.visible) {
+                    this.ready = false;
+                    return;
+                }
                 src.matrix.decompose(this.tp, this.tq, this.ts);
                 if (!this.ready || !SMOOTH.on) {
-                    this.p.copy(this.tp); this.q.copy(this.tq); this.s.copy(this.ts); this.ready = true;
+                    this.p.copy(this.tp);
+                    this.q.copy(this.tq);
+                    this.s.copy(this.ts);
+                    this.ready = true;
                 } else {
                     dt = Math.min(dt, 100) / 1000;
                     const ang = 2 * Math.acos(Math.min(1, Math.abs(this.q.dot(this.tq))));
                     const d = this.p.distanceTo(this.tp) + ang * 0.3;
                     const k = SMOOTH.slow + (SMOOTH.fast - SMOOTH.slow) * Math.min(1, d / SMOOTH.range);
                     const a = 1 - Math.exp(-k * dt);
-                    this.p.lerp(this.tp, a); this.q.slerp(this.tq, a); this.s.lerp(this.ts, a);
+                    this.p.lerp(this.tp, a);
+                    this.q.slerp(this.tq, a);
+                    this.s.lerp(this.ts, a);
                 }
-                o.position.copy(this.p); o.quaternion.copy(this.q); o.scale.copy(this.s);
+                o.position.copy(this.p);
+                o.quaternion.copy(this.q);
+                o.scale.copy(this.s);
             }
         });
 
-        // Memainkan animasi dari GLB (dibuat di Blender) langsung lewat THREE.AnimationMixer.
-        // Tidak bergantung pada aframe-extras. Jumlah animasi yang ditemukan tampil di teks kuning (anim: ...).
-        //   mode: loop = berulang terus | once = main sekali lalu berhenti di pose akhir
         AFRAME.registerComponent('play-anim', {
             schema: { mode: { default: 'loop' } },
             init() {
                 this.mixer = null;
                 this.el.addEventListener('model-loaded', e => {
-                    const T = AFRAME.THREE, model = e.detail.model, clips = (model && model.animations) || [];
+                    const T = AFRAME.THREE;
+                    const model = e.detail.model;
+                    const clips = (model && model.animations) || [];
                     if (!clips.length) {
-                        FXLOG.anim = 'Ther is no animation GLB';
-                        if (window.refreshDbg) window.refreshDbg();
+                        FXLOG.anim = 'There is no animation in GLB';
+                        showDbg();
                         return;
                     }
                     this.mixer = new T.AnimationMixer(model);
                     clips.forEach(c => {
                         const a = this.mixer.clipAction(c);
-                        if (this.data.mode === 'once') { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
-                        else a.setLoop(T.LoopRepeat, Infinity);
+                        if (this.data.mode === 'once') {
+                            a.setLoop(T.LoopOnce, 1);
+                            a.clampWhenFinished = true;
+                        } else {
+                            a.setLoop(T.LoopRepeat, Infinity);
+                        }
                         a.reset().play();
                     });
                     FXLOG.anim = clips.length + ' clip (' + clips.map(c => c.name).join(', ') + ') ' + this.data.mode;
-                    if (window.refreshDbg) window.refreshDbg();
+                    showDbg();
                 });
             },
             tick(t, dt) {
@@ -315,24 +425,28 @@
             }
         });
 
-        // Partikel jatuh dari atas ke bawah memakai PNG sendiri
         const texCache = {};
         function loadTex(mode) {
             if (texCache[mode]) return texCache[mode];
-            const url = FX_MODES[mode].img + '?v=' + ASSET_VER, T = AFRAME.THREE;
+            const url = FX_MODES[mode].img + '?v=' + ASSET_VER;
+            const T = AFRAME.THREE;
             return texCache[mode] = new Promise(res => {
-                new T.TextureLoader().load(url, t => {
-                    if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
-                    res(t);
-                }, undefined, () => {
-                    FXLOG.msg = 'fx FAILED (' + url + ')';
-                    if (window.refreshDbg) window.refreshDbg();
-                    res(flakeTex());   // gambar cadangan kalau PNG tidak ketemu
-                });
+                new T.TextureLoader().load(
+                    url,
+                    t => {
+                        if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
+                        res(t);
+                    },
+                    undefined,
+                    () => {
+                        FXLOG.msg = 'fx FAILED (' + url + ')';
+                        showDbg();
+                        res(flakeTex());
+                    }
+                );
             });
         }
 
-        // Partikel dipasang di KAMERA (overlay layar penuh), muncul hanya saat kartu terdeteksi.
         AFRAME.registerComponent('fall-fx', {
             schema: { mode: { default: 'snow' } },
             init() {
@@ -340,32 +454,39 @@
                 this.cam = this.el.sceneEl.camera;
                 loadTex(this.data.mode).then(tex => {
                     if (this.removed || !this.cam) return;
-                    const T = AFRAME.THREE, P = PARTICLE;
+                    const T = AFRAME.THREE;
+                    const P = PARTICLE;
                     const img = tex.image;
                     this.aspect = (img && img.width && img.height) ? img.width / img.height : 1;
                     const baseMat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
-                    const group = new T.Group(), flakes = [];
+                    const group = new T.Group();
+                    const flakes = [];
                     const rnd = (a, b) => a + Math.random() * (b - a);
+
                     for (let i = 0; i < P.count; i++) {
-                        const r = Math.pow(Math.random(), P.sizeBias);   // r kecil = butiran kecil
+                        const r = Math.pow(Math.random(), P.sizeBias);
                         const mat = baseMat.clone();
-                        mat.rotation = Math.random() * 6.283;
+                        mat.rotation = Math.random() * Math.PI * 2;
                         const sp = new T.Sprite(mat);
-                        sp.renderOrder = 999; sp.frustumCulled = false;
+                        sp.renderOrder = 999;
+                        sp.frustumCulled = false;
                         flakes.push({
-                            sp, mat,
-                            u: Math.random(),                              // posisi kiri-kanan layar (0-1)
-                            y: rnd(-P.margin, 1 + P.margin),               // posisi tinggi layar (1 = atas), tersebar sejak awal
-                            s: P.sizeMin + (P.sizeMax - P.sizeMin) * r,    // ukuran (fraksi tinggi layar)
+                            sp,
+                            mat,
+                            u: Math.random(),
+                            y: rnd(-P.margin, 1 + P.margin),
+                            s: P.sizeMin + (P.sizeMax - P.sizeMin) * r,
                             v: P.speedMin + (P.speedMax - P.speedMin) * (0.3 * Math.random() + 0.7 * r),
-                            ph: Math.random() * 6.283, f: rnd(0.5, 1.2),
+                            ph: Math.random() * Math.PI * 2,
+                            f: rnd(0.5, 1.2),
                             sw: 0.5 + r,
                             spin: (Math.random() - 0.5) * 2 * P.spin,
                             op: rnd(P.opacityMin, P.opacityMax)
                         });
                         group.add(sp);
                     }
-                    this.flakes = flakes; this.group = group;
+                    this.flakes = flakes;
+                    this.group = group;
                     group.visible = false;
                     this.cam.add(group);
                 });
@@ -379,15 +500,23 @@
                 const par = this.el.object3D.parent;
                 this.group.visible = par.visible;
                 if (!par.visible) return;
-                const d = par.position.length();               // jarak kartu dari kamera
+                const d = par.position.length();
                 const e = this.cam.projectionMatrix.elements;
                 if (!(d > 0) || !e[0] || !e[5]) return;
-                const hw = Math.abs(d / e[0]), hh = Math.abs(d / e[5]);   // setengah lebar/tinggi layar di jarak itu
+                const hw = Math.abs(d / e[0]);
+                const hh = Math.abs(d / e[5]);
                 dt = Math.min(dt, 50) / 1000;
-                const P = PARTICLE, m = P.margin, range = 1 + 2 * m, ts = t / 1000;
+                const P = PARTICLE;
+                const m = P.margin;
+                const range = 1 + 2 * m;
+                const ts = t / 1000;
+
                 for (const f of this.flakes) {
                     f.y -= f.v * dt;
-                    if (f.y < -m) { f.y = 1 + m; f.u = Math.random(); }
+                    if (f.y < -m) {
+                        f.y = 1 + m;
+                        f.u = Math.random();
+                    }
                     const w = (f.y + m) / range;
                     f.mat.opacity = f.op * Math.max(0, Math.min(1, w / P.fade, (1 - w) / P.fade));
                     f.mat.rotation += f.spin * dt;
@@ -399,7 +528,6 @@
             }
         });
 
-        // Dipasang di holder: partikel sesuai data-fx (snow/night/wood/light)
         function addFx(target, holder) {
             const mode = target.dataset.fx;
             if (FX_MODES[mode]) {
@@ -408,47 +536,17 @@
                 holder.appendChild(fx);
             }
         }
-    </script>
 
-    <script>
-        // ===== TESTING: true = tampilkan teks kuning di atas layar, false = sembunyikan =====
-        // Untuk user biasa pakai false (lebih ringan). Ubah ke true hanya saat kamu sedang mengecek masalah.
-        const DEBUG = true;
 
-        const hint = document.getElementById('hint'), dbg = document.getElementById('dbg'),
-            scene = document.querySelector('a-scene');
-        dbg.style.display = DEBUG ? '' : 'none';
+        // =========================================================================
+        // 4. AUDIO CROSSFADE
+        // =========================================================================
 
-        let cam = 'loading', card = '', glb = '', mind = 'checking', songMsg = 'wait for the camera';
-        const show = () => {
-            if (!DEBUG) return;
-            dbg.textContent = 'mind: ' + mind + ' | camera: ' + cam + (card ? ' | card: ' + card : '') +
-                (glb ? ' | GLB: ' + glb : '') + (FXLOG.anim ? ' | anim: ' + FXLOG.anim : '') +
-                ' | song: ' + songMsg + (FXLOG.msg ? ' | ' + FXLOG.msg : '');
-        };
-        show();
-        window.refreshDbg = show;
-
-        // cek file .mind (hanya saat DEBUG). Memakai URL yang SAMA dengan MindAR & preload, jadi tidak unduh dua kali.
-        if (DEBUG) {
-            fetch('assets/test.mind').then(r => r.arrayBuffer().then(b => {
-                mind = !r.ok ? 'NOT FOUND (' + r.status + ') - cek path/nama file .mind'
-                    : b.byteLength < 1000 ? 'INVALID (' + b.byteLength + ' byte)'
-                        : 'OK (' + Math.round(b.byteLength / 1024) + ' KB)';
-                show();
-            })).catch(() => { mind = 'Failed to fetch'; show(); });
-        }
-
-        // ===== LAGU: 1 lagu, autoplay saat kartu spawn, fade in/out, loop crossfade =====
-        const SONG = {
-            src: 'assets/song.mp3',   // <- GANTI ke nama file lagumu di folder assets
-            volume: 0.9,              // 0 - 1
-            fadeIn: 1,                // detik: fade in saat kartu terdeteksi
-            fadeOut: 1,               // detik: fade out saat kartu hilang
-            crossfade: 2              // detik: tumpang tindih akhir lagu dengan awal lagu berikutnya
-        };
-
-        let ctx = null, master = null, buf = null, started = false, wantSong = false;
+        let ctx = null;
+        let master = null;
+        let buf = null;
+        let started = false;
+        let wantSong = false;
 
         function rampMaster(to, secs) {
             if (!ctx) return;
@@ -458,20 +556,30 @@
             master.gain.linearRampToValueAtTime(to, now + secs);
         }
 
-        // satu "putaran" lagu; putaran berikutnya dijadwalkan mulai crossfade detik sebelum yang ini selesai
         function startLayer(when, first) {
-            const dur = buf.duration, X = Math.max(0, Math.min(SONG.crossfade, dur / 2 - 0.5));
-            const src = ctx.createBufferSource(); src.buffer = buf;
-            const g = ctx.createGain(); src.connect(g); g.connect(master);
-            if (first) g.gain.setValueAtTime(1, when);
-            else { g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + X); }
+            if (!buf || !ctx) return;
+            const dur = buf.duration;
+            const X = Math.max(0, Math.min(SONG.crossfade, dur / 2 - 0.5));
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const g = ctx.createGain();
+            src.connect(g);
+            g.connect(master);
+
+            if (first) {
+                g.gain.setValueAtTime(1, when);
+            } else {
+                g.gain.setValueAtTime(0, when);
+                g.gain.linearRampToValueAtTime(1, when + X);
+            }
             g.gain.setValueAtTime(1, when + dur - X);
             g.gain.linearRampToValueAtTime(0, when + dur);
-            src.start(when); src.stop(when + dur + 0.3);
+
+            src.start(when);
+            src.stop(when + dur + 0.3);
 
             const next = when + dur - X;
-            setTimeout(() => startLayer(Math.max(next, ctx.currentTime), false),
-                Math.max(0, (next - ctx.currentTime - 2) * 1000));
+            setTimeout(() => startLayer(Math.max(next, ctx.currentTime), false), Math.max(0, (next - ctx.currentTime - 2) * 1000));
         }
 
         function beginSong() {
@@ -481,100 +589,121 @@
         }
 
         function initSong() {
-            if (ctx) return;                       // jangan dobel
-            songMsg = 'loading'; show();
+            if (ctx) return;
+            songMsg = 'loading';
+            showDbg();
             try {
                 ctx = new (window.AudioContext || window.webkitAudioContext)();
-                master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-                ctx.onstatechange = () => { if (ctx.state === 'running' && wantSong) { songMsg = 'playing'; show(); } };
-                fetch(SONG.src + '?v=' + ASSET_VER).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+                master = ctx.createGain();
+                master.gain.value = 0;
+                master.connect(ctx.destination);
+                ctx.onstatechange = () => {
+                    if (ctx.state === 'running' && wantSong) {
+                        songMsg = 'playing';
+                        showDbg();
+                    }
+                };
+                fetch(SONG.src + '?v=' + ASSET_VER)
+                    .then(r => {
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
+                        return r.arrayBuffer();
+                    })
                     .then(ab => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
                     .then(b => {
-                        buf = b; songMsg = 'OK'; show();
-                        if (wantSong) { beginSong(); rampMaster(SONG.volume, SONG.fadeIn); }
+                        buf = b;
+                        songMsg = 'OK';
+                        showDbg();
+                        if (wantSong) {
+                            beginSong();
+                            rampMaster(SONG.volume, SONG.fadeIn);
+                        }
                     })
-                    .catch(() => { songMsg = 'FAILED (cek ' + SONG.src + ')'; show(); });
-            } catch (e) { songMsg = 'Not supported'; show(); }
+                    .catch(() => {
+                        songMsg = 'FAILED (cek ' + SONG.src + ')';
+                        showDbg();
+                    });
+            } catch (e) {
+                songMsg = 'Not supported';
+                showDbg();
+            }
         }
 
         function playSong() {
-            wantSong = true;                       // kalau lagu belum siap, otomatis main begitu siap (lihat initSong)
+            wantSong = true;
             if (!ctx) return;
             if (ctx.state !== 'running') ctx.resume().catch(() => { });
-            if (buf) { beginSong(); rampMaster(SONG.volume, SONG.fadeIn); }
-            songMsg = ctx.state === 'running' ? 'playing' : 'Touch the screen'; show();
+            if (buf) {
+                beginSong();
+                rampMaster(SONG.volume, SONG.fadeIn);
+            }
+            songMsg = ctx.state === 'running' ? 'playing' : 'Touch the screen';
+            showDbg();
         }
 
-        function stopSong() {       // fade out, lagu tetap berjalan diam-diam supaya terasa tak terputus
+        function stopSong() {
             wantSong = false;
             rampMaster(0, SONG.fadeOut);
         }
 
-        // browser (terutama iPhone) bisa memblokir suara otomatis: sentuhan pertama membukanya tanpa teks apa pun
-        ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => {
-            if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { });
-        }, { passive: true }));
+        ['touchend', 'click'].forEach(ev => {
+            document.addEventListener(ev, () => {
+                if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { });
+            }, { passive: true });
+        });
 
-        // ===== KAMERA DITOLAK / TIDAK BISA DIBUKA =====
-        // Alur: MindAR gagal membuka kamera -> event arError -> tampil layar bantuan (#camfix) berisi
-        // penjelasan + langkah mengizinkan kamera + tombol "Try again" dan "Back".
-        // Tombol "Try again" memanggil getUserMedia LANGSUNG dari klik (user gesture), jadi prompt izin
-        // bisa muncul di semua browser HP (iOS Safari, Chrome iOS, Chrome/Samsung/Firefox Android, dll).
-        const camfix = document.getElementById('camfix'), cfMsg = document.getElementById('cf-msg'),
-            cfSteps = document.getElementById('cf-steps'), cfRetry = document.getElementById('cf-retry'),
-            cfCopy = document.getElementById('cf-copy');
+
+        // =========================================================================
+        // 5. BANTUAN KAMERA ERROR (#camfix)
+        // =========================================================================
+
         const UA = navigator.userAgent;
         const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const IS_CHROME_IOS = IS_IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
         const IS_ANDROID = /Android/i.test(UA);
-        // Browser di dalam aplikasi (Instagram, WhatsApp, TikTok, WebView, dll): sering memblokir kamera total
         const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|TikTok|musical_ly|Snapchat|Twitter|Telegram|KAKAOTALK|LinkedInApp|Pinterest|GSA\/|; wv\)/i.test(UA);
 
-        // Teks yang tampil ke user (bahasa Inggris, sama seperti halaman lain). Ubah di sini kalau mau.
-        const CAMFIX_TEXT = {
-            denied: 'Camera access is blocked. This experience needs your camera to scan the card.',
-            inapp: 'This browser can’t open the camera. Please open this page in Safari or Chrome.',
-            nocamera: 'No camera was found on this device.',
-            busy: 'The camera is being used by another app. Close it, then try again.',
-            insecure: 'The camera needs a secure (https) connection.'
-        };
-        const CAMFIX_STEPS = {
-            ios: ['Tap the “aA” icon in the address bar.', 'Choose Website Settings and set Camera to Allow.', 'Come back here and tap Try again.'],
-            chromeios: ['Open the iPhone Settings app and find your browser (Chrome).', 'Turn on Camera.', 'Come back here and tap Try again.'],
-            android: ['Tap the lock icon next to the address bar.', 'Open Permissions and set Camera to Allow.', 'Come back here and tap Try again.'],
-            other: ['Click the camera or lock icon in the address bar.', 'Allow camera access for this site.', 'Then click Try again.'],
-            inapp: ['Tap the ⋯ or share menu.', 'Choose “Open in Browser” (Safari or Chrome).']
-        };
-
         function showCamFix(kind) {
+            if (!camfix) return;
             if (IN_APP && kind !== 'busy' && kind !== 'nocamera') kind = 'inapp';
-            cfMsg.textContent = CAMFIX_TEXT[kind] || CAMFIX_TEXT.denied;
+            if (cfMsg) cfMsg.textContent = CAMFIX_TEXT[kind] || CAMFIX_TEXT.denied;
+
             let steps = [];
-            if (kind === 'denied') steps = IS_CHROME_IOS ? CAMFIX_STEPS.chromeios : IS_IOS ? CAMFIX_STEPS.ios : IS_ANDROID ? CAMFIX_STEPS.android : CAMFIX_STEPS.other;
-            else if (kind === 'inapp') steps = CAMFIX_STEPS.inapp;
-            cfSteps.innerHTML = '';
-            steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; cfSteps.appendChild(li); });
-            cfSteps.style.display = steps.length ? '' : 'none';
-            cfCopy.style.display = kind === 'inapp' ? '' : 'none';
-            cfRetry.style.display = (kind === 'inapp' || kind === 'insecure') ? 'none' : '';
-            cfRetry.disabled = false;
-            cfRetry.textContent = 'Try again';
+            if (kind === 'denied') {
+                steps = IS_CHROME_IOS ? CAMFIX_STEPS.chromeios : IS_IOS ? CAMFIX_STEPS.ios : IS_ANDROID ? CAMFIX_STEPS.android : CAMFIX_STEPS.other;
+            } else if (kind === 'inapp') {
+                steps = CAMFIX_STEPS.inapp;
+            }
+
+            if (cfSteps) {
+                cfSteps.innerHTML = '';
+                steps.forEach(t => {
+                    const li = document.createElement('li');
+                    li.textContent = t;
+                    cfSteps.appendChild(li);
+                });
+                cfSteps.style.display = steps.length ? '' : 'none';
+            }
+            if (cfCopy) cfCopy.style.display = kind === 'inapp' ? '' : 'none';
+            if (cfRetry) {
+                cfRetry.style.display = (kind === 'inapp' || kind === 'insecure') ? 'none' : '';
+                cfRetry.disabled = false;
+                cfRetry.textContent = 'Try again';
+            }
             camfix.classList.add('on');
         }
 
-        // Cari tahu penyebabnya tanpa memunculkan permintaan izin baru
         async function detectKind() {
             if (!window.isSecureContext) return 'insecure';
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'inapp';
             try {
                 const st = await navigator.permissions.query({ name: 'camera' });
-                // kalau user mengubah izin lewat pengaturan, otomatis muat ulang
-                st.onchange = () => { if (st.state === 'granted') location.reload(); };
-            } catch (e) { /* Safari lama: Permissions API untuk kamera tidak ada */ }
-            return 'denied';       // paling sering; kalau ternyata bukan, "Try again" menampilkan penyebab sebenarnya
+                st.onchange = () => {
+                    if (st.state === 'granted') location.reload();
+                };
+            } catch (e) { }
+            return 'denied';
         }
 
-        // getUserMedia dengan fallback ke API lama (browser HP tua / WebView)
         function gum(c) {
             const md = navigator.mediaDevices;
             if (md && md.getUserMedia) return md.getUserMedia(c);
@@ -582,64 +711,89 @@
             return g ? new Promise((ok, no) => g.call(navigator, c, ok, no)) : Promise.reject({ name: 'NotSupportedError' });
         }
 
-        // PENTING: gum() dipanggil langsung di dalam handler klik (tanpa await/setTimeout sebelumnya),
-        // karena iOS Safari & Chrome Android hanya mau menampilkan prompt izin dari gesture user.
-        cfRetry.addEventListener('click', () => {
-            if (!window.isSecureContext) { showCamFix('insecure'); return; }
-            cfRetry.disabled = true; cfRetry.textContent = 'Opening camera...';
-            // kalau prompt ditutup tanpa jawaban (mis. Firefox "Not now"), tombol aktif lagi setelah 15 detik
-            const timer = setTimeout(() => { cfRetry.disabled = false; cfRetry.textContent = 'Try again'; }, 15000);
+        if (cfRetry) {
+            cfRetry.addEventListener('click', () => {
+                if (!window.isSecureContext) {
+                    showCamFix('insecure');
+                    return;
+                }
+                cfRetry.disabled = true;
+                cfRetry.textContent = 'Opening camera...';
+                const timer = setTimeout(() => {
+                    cfRetry.disabled = false;
+                    cfRetry.textContent = 'Try again';
+                }, 15000);
 
-            gum({ video: { facingMode: { ideal: 'environment' } }, audio: false })
-                .catch(e => {   // kamera belakang tidak ada / constraint ditolak -> coba kamera apa saja
-                    if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) return gum({ video: true, audio: false });
-                    throw e;
-                })
-                .then(s => {
-                    clearTimeout(timer);
-                    s.getTracks().forEach(t => t.stop());       // lepas kamera supaya MindAR bisa memakainya
-                    cfRetry.textContent = 'Starting...';
-                    location.reload();                          // izin sudah tersimpan -> mulai ulang AR
-                })
-                .catch(e => {
-                    clearTimeout(timer);
-                    const n = (e && e.name) || '';
-                    showCamFix(n === 'NotSupportedError' ? 'inapp'
-                        : n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' ? 'nocamera'
-                            : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy'
-                                : 'denied');
-                });
-        });
+                gum({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    .catch(e => {
+                        if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) {
+                            return gum({ video: true, audio: false });
+                        }
+                        throw e;
+                    })
+                    .then(s => {
+                        clearTimeout(timer);
+                        s.getTracks().forEach(t => t.stop());
+                        cfRetry.textContent = 'Starting...';
+                        location.reload();
+                    })
+                    .catch(e => {
+                        clearTimeout(timer);
+                        const n = (e && e.name) || '';
+                        showCamFix(
+                            n === 'NotSupportedError' ? 'inapp'
+                                : (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') ? 'nocamera'
+                                    : (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') ? 'busy'
+                                        : 'denied'
+                        );
+                    });
+            });
+        }
 
-        cfCopy.addEventListener('click', () => {
-            const done = () => { cfCopy.textContent = 'Link copied'; };
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(location.href).then(done).catch(() => { });
-            } else {
-                const t = document.createElement('textarea');
-                t.value = location.href; document.body.appendChild(t); t.select();
-                try { document.execCommand('copy'); done(); } catch (e) { }
-                t.remove();
-            }
-        });
+        if (cfCopy) {
+            cfCopy.addEventListener('click', () => {
+                const done = () => { cfCopy.textContent = 'Link copied'; };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(location.href).then(done).catch(() => { });
+                } else {
+                    const t = document.createElement('textarea');
+                    t.value = location.href;
+                    document.body.appendChild(t);
+                    t.select();
+                    try { document.execCommand('copy'); done(); } catch (e) { }
+                    t.remove();
+                }
+            });
+        }
 
-        // ===== KAMERA & KARTU =====
-        // URUTAN MEMUAT: (1) script + kamera + .mind dulu, (2) BARU setelah kamera siap, lagu dimuat di latar belakang.
-        scene.addEventListener('arReady', () => {
-            cam = 'OK'; hint.textContent = 'Point the camera at a card or box'; show();
-            setTimeout(initSong, 800);             // beri jeda singkat supaya pelacakan kartu stabil dulu
-        });
-        scene.addEventListener('arError', async () => {
-            cam = 'ERROR'; hint.classList.add('off'); show();
-            showCamFix(await detectKind());
-        });
 
-        // Model + efek dibuat sekali saat kartunya pertama kali terdeteksi, di dalam holder yang mengikuti kartu dengan halus
+        // =========================================================================
+        // 6. EVENT AR SCENE & TARGET KARTU
+        // =========================================================================
+
+        if (scene) {
+            scene.addEventListener('arReady', () => {
+                cam = 'OK';
+                if (hint) hint.textContent = 'Point the camera at a card or box';
+                showDbg();
+                setTimeout(initSong, 800);
+            });
+
+            scene.addEventListener('arError', async () => {
+                cam = 'ERROR';
+                if (hint) hint.classList.add('off');
+                showDbg();
+                showCamFix(await detectKind());
+            });
+        }
+
         document.querySelectorAll('.tgt').forEach(el => {
             el.addEventListener('targetFound', () => {
-                card = el.dataset.name; hint.classList.add('off');
+                card = el.dataset.name || '';
+                if (hint) hint.classList.add('off');
                 playSong();
-                if (!el.holder) {
+
+                if (!el.holder && scene) {
                     const holder = document.createElement('a-entity');
                     holder.targetEl = el;
                     holder.setAttribute('smooth-follow', '');
@@ -650,25 +804,44 @@
 
                     const m = document.createElement('a-gltf-model');
                     m.setAttribute('src', el.dataset.glb + '?v=' + ASSET_VER);
-                    m.setAttribute('rotation', el.dataset.rot);
-                    m.setAttribute('position', el.dataset.pos);
-                    m.setAttribute('scale', el.dataset.scale);
+                    if (el.dataset.rot) m.setAttribute('rotation', el.dataset.rot);
+                    if (el.dataset.pos) m.setAttribute('position', el.dataset.pos);
+                    if (el.dataset.scale) m.setAttribute('scale', el.dataset.scale);
+
                     const anim = el.dataset.anim || 'loop';
                     if (anim !== 'none') m.setAttribute('play-anim', 'mode: ' + anim);
-                    m.addEventListener('model-loaded', () => { glb = 'OK'; show(); });
-                    m.addEventListener('model-error', () => { glb = 'FAILED (cek path ' + el.dataset.glb + ')'; show(); });
+
+                    m.addEventListener('model-loaded', () => {
+                        glb = 'OK';
+                        showDbg();
+                    });
+                    m.addEventListener('model-error', () => {
+                        glb = 'FAILED (cek path ' + el.dataset.glb + ')';
+                        showDbg();
+                    });
+
                     glb = 'loading';
                     holder.appendChild(m);
                 }
-                show();
+                showDbg();
             });
-            el.addEventListener('targetLost', () => { hint.classList.remove('off'); card = ''; stopSong(); show(); });
+
+            el.addEventListener('targetLost', () => {
+                if (hint) hint.classList.remove('off');
+                card = '';
+                stopSong();
+                showDbg();
+            });
         });
 
-        window.addEventListener('error', e => { if (DEBUG) dbg.textContent = 'Error: ' + e.message; });
-        window.addEventListener('unhandledrejection', e => { if (DEBUG) dbg.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); });
-
+        window.addEventListener('error', e => {
+            if (DEBUG && dbg) dbg.textContent = 'Error: ' + e.message;
+        });
+        window.addEventListener('unhandledrejection', e => {
+            if (DEBUG && dbg) dbg.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason);
+        });
     </script>
+
 </body>
 
 </html>
