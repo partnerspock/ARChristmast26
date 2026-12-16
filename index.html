@@ -36,6 +36,57 @@
             background: rgb(253, 241, 223) url('../assets/Group_60.png') center / 100% 100% no-repeat
         }
 
+        /* Headnav transparan paling atas khusus untuk 2 icon gambar kiri & kanan */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: calc(10px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 8px calc(14px + env(safe-area-inset-left, 0px));
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .nav-icon-btn-g,
+        .nav-icon-btn-k {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            text-decoration: none;
+            filter: drop-shadow(0 2px 6px rgba(253, 241, 223, .85));
+            transition: transform .15s ease;
+        }
+
+        .nav-icon-btn:active {
+            transform: scale(.92);
+        }
+
+        .nav-icon-btn-k img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            border-radius: 90%;
+        }
+
+        .nav-icon-btn-g img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
         /* Area krem di gambar: kira-kira 5%-95% lebar, 4%-92% tinggi.
            Bintang atas sampai ~10% tinggi. Atur padding di .stage kalau konten kurang pas. */
         .stage {
@@ -176,11 +227,21 @@
 </head>
 
 <body>
+    <header class="top-nav" aria-label="Top icon bar">
+        <button type="button" class="nav-icon-btn-g" id="btn-nav-left" aria-label="Left icon">
+            <img src="assets/gunsa.png" alt="">
+        </button>
+
+        <button type="button" class="nav-icon-btn-k" id="btn-nav-right" aria-label="Right icon">
+            <img src="assets/kompa.png" alt="">
+        </button>
+    </header>
+
     <div class="stage">
         <div class="title">Merry Christmas 23.11.8 New link</div>
         <!-- <div class="char"><img src="assets/char.png" alt=""></div> -->
         <div class="char" style="max-width: 80%;">
-            <a href=" trigger-box.html"><img src="assets/char.png" alt=""></a>
+            <a href="trigger-box.html"><img src="assets/char.png" alt=""></a>
         </div>
         <div>
             <button class="reveal" id="ball" aria-label="Reveal"><img src="assets/box.png" alt=""></button>
