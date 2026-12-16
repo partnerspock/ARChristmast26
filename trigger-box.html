@@ -29,6 +29,10 @@
             --poster-color: transparent
         }
 
+        model-viewer::part(default-ar-button) {
+            display: none
+        }
+
         /* Teks custom paling atas: selalu tampil saat DEBUG true maupun false */
         #top-custom-text {
             position: fixed;
@@ -59,7 +63,6 @@
             padding: 0 16px
         }
 
-        /* Tombol AR bawaan model-viewer */
         #ar-btn {
             position: fixed;
             left: 50%;
@@ -86,11 +89,14 @@
     <p id="top-custom-text"></p>
     <p id="dbg"></p>
 
-    <model-viewer id="mv-char11" src="char11/char10.glb" ios-src="char11/char10.usdz" alt="Char 11 3D Model" ar
+    <!-- Isi ios-src HANYA jika file char11/char10.usdz memang ada dan valid.
+         Jika belum ada, biarkan kosong ("") agar iPhone tidak nyangkut saat membuka AR. -->
+    <model-viewer id="mv-char11" src="char11/char10.glb" ios-src="" alt="Char 11 3D Model" ar
         ar-modes="quick-look scene-viewer webxr" ar-scale="auto" camera-controls touch-action="pan-y" auto-rotate
         autoplay shadow-intensity="1" exposure="1">
-        <button slot="ar-button" id="ar-btn" type="button">View in AR</button>
     </model-viewer>
+
+    <button id="ar-btn" type="button">View in AR</button>
 
     <script>
         // =========================================================================
@@ -100,7 +106,7 @@
         const DEBUG = true;
 
         const TOP_TEXT = {
-            text: 'Char 11 — 3D & AR Viewer',
+            text: 'Merry Christmas',
             color: '#ffffff',
             size: '16px'
         };
@@ -109,7 +115,7 @@
 
         const CHAR11_CFG = {
             glb: 'char11/char10.glb',
-            usdz: 'char11/char10.usdz',
+            usdz: '', // isi 'char11/char10.usdz' jika file .usdz sudah tersedia
             scale: '8 8 8',
             arButtonLabel: 'View in AR'
         };
@@ -176,10 +182,13 @@
         // =========================================================================
 
         if (mv) {
-            const vParam = '?v=' + ASSET_VER;
-            mv.setAttribute('src', CHAR11_CFG.glb + vParam);
-            if (CHAR11_CFG.usdz) {
-                mv.setAttribute('ios-src', CHAR11_CFG.usdz + vParam);
+            if (CHAR11_CFG.glb) {
+                mv.setAttribute('src', CHAR11_CFG.glb);
+            }
+            if (CHAR11_CFG.usdz && CHAR11_CFG.usdz.trim()) {
+                mv.setAttribute('ios-src', CHAR11_CFG.usdz.trim());
+            } else {
+                mv.removeAttribute('ios-src');
             }
             if (CHAR11_CFG.scale) {
                 mv.setAttribute('scale', CHAR11_CFG.scale);
@@ -193,7 +202,7 @@
                 showDbg();
             });
 
-            mv.addEventListener('error', () => {
+            mv.addEventListener('error', e => {
                 modelStatus = 'FAILED (cek ' + CHAR11_CFG.glb + ')';
                 showDbg();
             });
@@ -201,6 +210,18 @@
             mv.addEventListener('ar-status', e => {
                 arStatus = (e.detail && e.detail.status) || 'unknown';
                 showDbg();
+            });
+        }
+
+        if (arBtn && mv) {
+            arBtn.addEventListener('click', () => {
+                playSong();
+                if (mv.canActivateAR) {
+                    mv.activateAR();
+                } else {
+                    arStatus = 'ar-not-available';
+                    showDbg();
+                }
             });
         }
 
