@@ -11,7 +11,7 @@
          PENTING: href preload harus SAMA PERSIS dengan imageTargetSrc di <a-scene>. -->
     <link rel="preconnect" href="https://aframe.io">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preload" href="assets/test.mind" as="fetch" crossorigin>
+    <link rel="preload" href="assets/full.mind" as="fetch" crossorigin>
 
     <!-- Hanya 2 script ini. Jangan tambah mindar-image.prod.js atau mindar-image-three.prod.js.
          (aframe-extras dihapus: animasi GLB sekarang dimainkan oleh kode sendiri di bawah) -->
@@ -176,7 +176,7 @@
       maxTrack: 1 = satu kartu sekali deteksi (lebih ringan). Naikkan kalau mau beberapa kartu sekaligus.
     -->
     <a-scene
-        mindar-image="imageTargetSrc: assets/test.mind; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 50; missTolerance: 10; autoStart: true; uiLoading: yes; uiScanning: no; uiError: no;"
+        mindar-image="imageTargetSrc: assets/full.mind; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 50; missTolerance: 10; autoStart: true; uiLoading: yes; uiScanning: no; uiError: no;"
         color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false"
         device-orientation-permission-ui="enabled: false">
 
@@ -189,8 +189,8 @@
              data-rot   = rotasi, data-pos = posisi
              data-anim  = loop (gerak terus) | once (main sekali lalu diam di pose akhir) | none (tanpa animasi)
              data-fx    = off (tanpa partikel) | snow | night | wood | light  (hanya beda GAMBAR, lihat FX_MODES) -->
-        <!-- <a-entity class="tgt" data-name="char1" data-glb="char1/char1.glb" data-rot="0 0 0" data-pos="0 0 0"
-            data-scale="8 8 8" data-anim="loop" data-fx="light" mindar-image-target="targetIndex: 0"></a-entity>
+        <a-entity class="tgt" data-name="char1" data-glb="char1/char1.glb" data-rot="0 0 0" data-pos="0 0 0"
+            data-scale="0.5 0.5 0.5" data-anim="loop" data-fx="light" mindar-image-target="targetIndex: 0"></a-entity>
         <a-entity class="tgt" data-name="char2" data-glb="char2/char2.glb" data-rot="90 0 0" data-pos="0 0 0"
             data-scale="1 1 1" data-anim="loop" data-fx="light" mindar-image-target="targetIndex: 1"></a-entity>
         <a-entity class="tgt" data-name="char3" data-glb="char3/char3.glb" data-rot="90 0 0" data-pos="0 0 0"
@@ -208,13 +208,13 @@
         <a-entity class="tgt" data-name="char9" data-glb="char9/char9.glb" data-rot="90 0 0" data-pos="0 0 0"
             data-scale="4.5 4.5 4.5" data-anim="once" data-fx="wood" mindar-image-target="targetIndex: 8"></a-entity>
         <a-entity class="tgt" data-name="char10" data-glb="char10/char10.glb" data-rot="90 0 0" data-pos="0 0 0"
-            data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 9"></a-entity> -->
+            data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 9"></a-entity>
         <a-entity class="tgt" data-name="char11" data-glb="char11/char10.glb" data-rot="0 0 0" data-pos="0 0 0"
-            data-scale="4 4 4" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 0"></a-entity>
+            data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 10"></a-entity>
         <a-entity class="tgt" data-name="char12" data-glb="char12/char10.glb" data-rot="0 0 0" data-pos="0 0 0"
-            data-scale="5 5 5" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 1"></a-entity>
+            data-scale="6 6 6" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 11"></a-entity>
         <a-entity class="tgt" data-name="char13" data-glb="char13/char10.glb" data-rot="0 0 0" data-pos="0 0 0"
-            data-scale="6 6 6" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 2"></a-entity>
+            data-scale="7 7 7" data-anim="loop" data-fx="snow" mindar-image-target="targetIndex: 12"></a-entity>
     </a-scene>
 
 
@@ -231,7 +231,7 @@
         const TOP_TEXT = {
             text: 'Turn Up Your Volume To Hear the Gorgeous Sound', // isi teks bebas
             color: '#ff5500',             // warna teks bebas (hex, rgba, atau nama warna)
-            size: '16px'                  // ukuran teks bebas (mis. '14px', '18px', '1.1rem', '4vw')
+            size: '14px'                  // ukuran teks bebas (mis. '14px', '18px', '1.1rem', '4vw')
         };
 
         // VERSI ASET: naikkan ('2', '3', dst.) saat update GLB / PNG / MP3 agar cache HP tidak nyangkut
@@ -358,7 +358,7 @@
         showDbg();
 
         if (DEBUG) {
-            fetch('assets/test.mind')
+            fetch('assets/full.mind')
                 .then(r => r.arrayBuffer().then(b => {
                     mind = !r.ok
                         ? 'NOT FOUND (' + r.status + ') - cek path/nama file .mind'
