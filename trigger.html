@@ -11,7 +11,7 @@
          PENTING: href preload harus SAMA PERSIS dengan imageTargetSrc di <a-scene>. -->
     <link rel="preconnect" href="https://aframe.io">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preload" href="assets/box.mind" as="fetch" crossorigin>
+    <link rel="preload" href="assets/test.mind" as="fetch" crossorigin>
 
     <!-- Hanya 2 script ini. Jangan tambah mindar-image.prod.js atau mindar-image-three.prod.js.
          (aframe-extras dihapus: animasi GLB sekarang dimainkan oleh kode sendiri di bawah) -->
@@ -160,7 +160,7 @@
       maxTrack: 1 = satu kartu sekali deteksi (lebih ringan). Naikkan kalau mau beberapa kartu sekaligus.
     -->
     <a-scene
-        mindar-image="imageTargetSrc: assets/box.mind; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 50; missTolerance: 10; autoStart: true; uiLoading: yes; uiScanning: no; uiError: no;"
+        mindar-image="imageTargetSrc: assets/test.mind; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 50; missTolerance: 10; autoStart: true; uiLoading: yes; uiScanning: no; uiError: no;"
         color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false"
         device-orientation-permission-ui="enabled: false">
 
@@ -426,7 +426,7 @@
 
         // cek file .mind (hanya saat DEBUG). Memakai URL yang SAMA dengan MindAR & preload, jadi tidak unduh dua kali.
         if (DEBUG) {
-            fetch('assets/box.mind').then(r => r.arrayBuffer().then(b => {
+            fetch('assets/test.mind').then(r => r.arrayBuffer().then(b => {
                 mind = !r.ok ? 'NOT FOUND (' + r.status + ') - cek path/nama file .mind'
                     : b.byteLength < 1000 ? 'INVALID (' + b.byteLength + ' byte)'
                         : 'OK (' + Math.round(b.byteLength / 1024) + ' KB)';
@@ -513,13 +513,17 @@
         // ===== KAMERA DITOLAK / TIDAK BISA DIBUKA =====
         // Alur: MindAR gagal membuka kamera -> event arError -> tampil layar bantuan (#camfix) berisi
         // penjelasan + langkah mengizinkan kamera + tombol "Try again" dan "Back".
+        // Tombol "Try again" memanggil getUserMedia LANGSUNG dari klik (user gesture), jadi prompt izin
+        // bisa muncul di semua browser HP (iOS Safari, Chrome iOS, Chrome/Samsung/Firefox Android, dll).
         const camfix = document.getElementById('camfix'), cfMsg = document.getElementById('cf-msg'),
             cfSteps = document.getElementById('cf-steps'), cfRetry = document.getElementById('cf-retry'),
             cfCopy = document.getElementById('cf-copy');
         const UA = navigator.userAgent;
         const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const IS_CHROME_IOS = IS_IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
         const IS_ANDROID = /Android/i.test(UA);
-        const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|TikTok|Snapchat|Twitter|Telegram/i.test(UA);
+        // Browser di dalam aplikasi (Instagram, WhatsApp, TikTok, WebView, dll): sering memblokir kamera total
+        const IN_APP = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|TikTok|musical_ly|Snapchat|Twitter|Telegram|KAKAOTALK|LinkedInApp|Pinterest|GSA\/|; wv\)/i.test(UA);
 
         // Teks yang tampil ke user (bahasa Inggris, sama seperti halaman lain). Ubah di sini kalau mau.
         const CAMFIX_TEXT = {
@@ -531,16 +535,17 @@
         };
         const CAMFIX_STEPS = {
             ios: ['Tap the “aA” icon in the address bar.', 'Choose Website Settings and set Camera to Allow.', 'Come back here and tap Try again.'],
+            chromeios: ['Open the iPhone Settings app and find your browser (Chrome).', 'Turn on Camera.', 'Come back here and tap Try again.'],
             android: ['Tap the lock icon next to the address bar.', 'Open Permissions and set Camera to Allow.', 'Come back here and tap Try again.'],
             other: ['Click the camera or lock icon in the address bar.', 'Allow camera access for this site.', 'Then click Try again.'],
             inapp: ['Tap the ⋯ or share menu.', 'Choose “Open in Browser” (Safari or Chrome).']
         };
 
         function showCamFix(kind) {
-            if (IN_APP) kind = 'inapp';
+            if (IN_APP && kind !== 'busy' && kind !== 'nocamera') kind = 'inapp';
             cfMsg.textContent = CAMFIX_TEXT[kind] || CAMFIX_TEXT.denied;
             let steps = [];
-            if (kind === 'denied') steps = IS_IOS ? CAMFIX_STEPS.ios : IS_ANDROID ? CAMFIX_STEPS.android : CAMFIX_STEPS.other;
+            if (kind === 'denied') steps = IS_CHROME_IOS ? CAMFIX_STEPS.chromeios : IS_IOS ? CAMFIX_STEPS.ios : IS_ANDROID ? CAMFIX_STEPS.android : CAMFIX_STEPS.other;
             else if (kind === 'inapp') steps = CAMFIX_STEPS.inapp;
             cfSteps.innerHTML = '';
             steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; cfSteps.appendChild(li); });
@@ -548,6 +553,7 @@
             cfCopy.style.display = kind === 'inapp' ? '' : 'none';
             cfRetry.style.display = (kind === 'inapp' || kind === 'insecure') ? 'none' : '';
             cfRetry.disabled = false;
+            cfRetry.textContent = 'Try again';
             camfix.classList.add('on');
         }
 
@@ -563,23 +569,53 @@
             return 'denied';       // paling sering; kalau ternyata bukan, "Try again" menampilkan penyebab sebenarnya
         }
 
-        cfRetry.addEventListener('click', async () => {
-            if (IS_IOS) { location.reload(); return; }          // iOS: muat ulang = minta izin lagi
-            cfRetry.disabled = true;
-            try {
-                const s = await navigator.mediaDevices.getUserMedia({ video: true });
-                s.getTracks().forEach(t => t.stop());
-                location.reload();                              // izin sudah ada -> mulai ulang AR
-            } catch (e) {
-                const n = e && e.name;
-                showCamFix(n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nocamera'
-                    : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy' : 'denied');
-            }
+        // getUserMedia dengan fallback ke API lama (browser HP tua / WebView)
+        function gum(c) {
+            const md = navigator.mediaDevices;
+            if (md && md.getUserMedia) return md.getUserMedia(c);
+            const g = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+            return g ? new Promise((ok, no) => g.call(navigator, c, ok, no)) : Promise.reject({ name: 'NotSupportedError' });
+        }
+
+        // PENTING: gum() dipanggil langsung di dalam handler klik (tanpa await/setTimeout sebelumnya),
+        // karena iOS Safari & Chrome Android hanya mau menampilkan prompt izin dari gesture user.
+        cfRetry.addEventListener('click', () => {
+            if (!window.isSecureContext) { showCamFix('insecure'); return; }
+            cfRetry.disabled = true; cfRetry.textContent = 'Opening camera...';
+            // kalau prompt ditutup tanpa jawaban (mis. Firefox "Not now"), tombol aktif lagi setelah 15 detik
+            const timer = setTimeout(() => { cfRetry.disabled = false; cfRetry.textContent = 'Try again'; }, 15000);
+
+            gum({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                .catch(e => {   // kamera belakang tidak ada / constraint ditolak -> coba kamera apa saja
+                    if (e && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(e.name)) return gum({ video: true, audio: false });
+                    throw e;
+                })
+                .then(s => {
+                    clearTimeout(timer);
+                    s.getTracks().forEach(t => t.stop());       // lepas kamera supaya MindAR bisa memakainya
+                    cfRetry.textContent = 'Starting...';
+                    location.reload();                          // izin sudah tersimpan -> mulai ulang AR
+                })
+                .catch(e => {
+                    clearTimeout(timer);
+                    const n = (e && e.name) || '';
+                    showCamFix(n === 'NotSupportedError' ? 'inapp'
+                        : n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' ? 'nocamera'
+                            : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy'
+                                : 'denied');
+                });
         });
 
         cfCopy.addEventListener('click', () => {
             const done = () => { cfCopy.textContent = 'Link copied'; };
-            if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done).catch(() => { });
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(location.href).then(done).catch(() => { });
+            } else {
+                const t = document.createElement('textarea');
+                t.value = location.href; document.body.appendChild(t); t.select();
+                try { document.execCommand('copy'); done(); } catch (e) { }
+                t.remove();
+            }
         });
 
         // ===== KAMERA & KARTU =====
@@ -626,6 +662,7 @@
 
         window.addEventListener('error', e => { if (DEBUG) dbg.textContent = 'Error: ' + e.message; });
         window.addEventListener('unhandledrejection', e => { if (DEBUG) dbg.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); });
+
     </script>
 </body>
 
